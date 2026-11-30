@@ -1,7 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:main_app/screens/product_page/ai_explainer_sheet.dart';
+import 'package:main_app/screens/product_page/product_detail_service.dart';
 
 import 'models/health_warning.dart';
+import 'week_day_bands_row.dart';
 
 class RiskDetailsModal extends StatelessWidget {
   final HealthWarning warning;
@@ -62,6 +65,15 @@ class RiskDetailsModal extends StatelessWidget {
                       textAlign: TextAlign.right,
                       style: const TextStyle(fontSize: 14, height: 1.8, color: Colors.black87),
                     ),
+                    if (warning.weekBands != null && warning.weekBands!.hasAny) ...[
+                      const SizedBox(height: 16),
+                      WeekDayBandsRow(bands: warning.weekBands!),
+                    ],
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _buildAiButton(context),
+                    ),
                     const SizedBox(height: 24),
                     if (warning.relatedProducts.isNotEmpty)
                       const Text(
@@ -90,6 +102,55 @@ class RiskDetailsModal extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAiButton(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        final related = warning.relatedProducts
+            .map((p) => {
+                  'name': p.name,
+                  'calories': p.calories,
+                  'sugar': p.sugar,
+                  'salt': p.salt,
+                  'fat': p.fat,
+                })
+            .toList();
+        AiExplainerSheet.show(
+          context,
+          title: 'توضیح هوشمند هشدار',
+          future: ProductDetailService.explainWarning(
+            title: warning.title,
+            description: warning.fullDescription,
+            relatedProducts: related,
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF018A08).withOpacity(0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF018A08).withOpacity(0.24)),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.auto_awesome, size: 15, color: Color(0xFF018A08)),
+            SizedBox(width: 6),
+            Text(
+              'توضیح هوشمند و پیشنهاد عملی',
+              style: TextStyle(
+                fontSize: 13,
+                color: Color(0xFF015B05),
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

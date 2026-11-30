@@ -3,6 +3,7 @@ import 'package:main_app/models/user_data.dart';
 import 'package:main_app/screens/personal_info/height_page.dart';
 import 'package:main_app/services/user_service.dart';
 import 'package:main_app/utility/english_to_persian_number.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 class BirthdayPage extends StatefulWidget {
@@ -23,7 +24,10 @@ class BirthdayPageState extends State<BirthdayPage> {
   final Jalali today = Jalali.now();
   late int selectedDay = today.day;
   late int selectedMonth = today.month;
-  late int selectedYear = today.year;
+  late int selectedYear = today.year - 25; // sensible default, not age 0
+  late FixedExtentScrollController _dayCtrl;
+  late FixedExtentScrollController _monthCtrl;
+  late FixedExtentScrollController _yearCtrl;
 
   final List<String> persianMonths = [
     "فروردین",
@@ -51,6 +55,32 @@ class BirthdayPageState extends State<BirthdayPage> {
       selectedMonth = userData.birthMonth!;
       selectedDay = userData.birthDay!;
     }
+    _clampDate();
+    _dayCtrl = FixedExtentScrollController(initialItem: _getMaxDayCount() - selectedDay);
+    _monthCtrl = FixedExtentScrollController(initialItem: _getMaxMonthCount() - selectedMonth);
+    _yearCtrl = FixedExtentScrollController(initialItem: today.year - selectedYear);
+  }
+
+  @override
+  void dispose() {
+    _dayCtrl.dispose();
+    _monthCtrl.dispose();
+    _yearCtrl.dispose();
+    super.dispose();
+  }
+
+  // Keep month/day inside the valid range, then re-sync the wheels.
+  void _clampDate() {
+    if (selectedMonth > _getMaxMonthCount()) selectedMonth = _getMaxMonthCount();
+    if (selectedDay > _getMaxDayCount()) selectedDay = _getMaxDayCount();
+  }
+
+  void _syncWheels() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_monthCtrl.hasClients) _monthCtrl.jumpToItem(_getMaxMonthCount() - selectedMonth);
+      if (_dayCtrl.hasClients) _dayCtrl.jumpToItem(_getMaxDayCount() - selectedDay);
+    });
   }
 
   Future<void> _submitBasicInfo() async {
@@ -196,42 +226,10 @@ class BirthdayPageState extends State<BirthdayPage> {
   // Header widget
   Widget _buildHeader() {
     return Container(
-      margin: const EdgeInsets.only(top: 30),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Row(
-            children: [
-              Text(
-                "تاریخ تولد",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: const Color(0xFF018A08),
-                width: 2.0,
-              ),
-            ),
-            child: const Text(
-              "۳ از ۱۲",
-              style: TextStyle(
-                color: Color(0xFF018A08),
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
+      margin: const EdgeInsets.only(top: 10),
+      child: const SignupOnboardingHeader(
+        title: "تاریخ تولد",
+        stepLabel: "۳ از ۱۲",
       ),
     );
   }
@@ -246,7 +244,7 @@ class BirthdayPageState extends State<BirthdayPage> {
             // Day picker, with dynamic limit based on selected year and month
             _buildListWheel(
               itemCount: _getMaxDayCount(),
-              initialItem: _getMaxDayCount() - selectedDay,
+              controller: _dayCtrl,
               onSelectedItemChanged: (index) => setState(() {
                 selectedDay = _getMaxDayCount() - index;
               }),
@@ -260,15 +258,15 @@ class BirthdayPageState extends State<BirthdayPage> {
             // Month picker, limited if current year is selected
             _buildListWheel(
               itemCount: _getMaxMonthCount(),
-              initialItem: _getMaxMonthCount() - selectedMonth,
-              onSelectedItemChanged: (index) => setState(() {
-                selectedMonth = _getMaxMonthCount() - index;
-                if (selectedYear == today.year &&
-                    selectedMonth == today.month) {
-                  selectedDay =
-                      selectedDay > today.day ? today.day : selectedDay;
-                }
-              }),
+              controller: _monthCtrl,
+              onSelectedItemChanged: (index) {
+                final oldMax = _getMaxDayCount();
+                setState(() {
+                  selectedMonth = _getMaxMonthCount() - index;
+                  _clampDate();
+                });
+                if (oldMax != _getMaxDayCount()) _syncWheels();
+              },
               itemBuilder: (context, index) => _buildDateItem(
                 persianMonths[_getMaxMonthCount() - 1 - index],
                 persianMonths[selectedMonth - 1],
@@ -279,18 +277,14 @@ class BirthdayPageState extends State<BirthdayPage> {
             // Year picker, limited to current year
             _buildListWheel(
               itemCount: today.year - 1300 + 1,
-              initialItem: (today.year - 1300 + 1) - (selectedYear - 1300) - 1,
-              onSelectedItemChanged: (index) => setState(() {
-                selectedYear = today.year - index;
-                if (selectedYear == today.year) {
-                  selectedMonth =
-                      selectedMonth > today.month ? today.month : selectedMonth;
-                  if (selectedMonth == today.month) {
-                    selectedDay =
-                        selectedDay > today.day ? today.day : selectedDay;
-                  }
-                }
-              }),
+              controller: _yearCtrl,
+              onSelectedItemChanged: (index) {
+                setState(() {
+                  selectedYear = today.year - index;
+                  _clampDate();
+                });
+                _syncWheels();
+              },
               itemBuilder: (context, index) => _buildDateItem(
                 today.year - index,
                 selectedYear,
@@ -334,7 +328,9 @@ class BirthdayPageState extends State<BirthdayPage> {
     if (selectedYear == today.year && selectedMonth == today.month) {
       return today.day;
     }
-    return 31;
+    if (selectedMonth <= 6) return 31;
+    if (selectedMonth <= 11) return 30;
+    return Jalali(selectedYear).isLeapYear() ? 30 : 29;
   }
 
   // Calculate max months based on selected year
@@ -348,7 +344,7 @@ class BirthdayPageState extends State<BirthdayPage> {
   // Reusable ListWheel for days, months, years
   Widget _buildListWheel({
     required int itemCount,
-    required int initialItem,
+    required FixedExtentScrollController controller,
     required ValueChanged<int> onSelectedItemChanged,
     required IndexedWidgetBuilder itemBuilder,
     double width = 80,
@@ -361,7 +357,7 @@ class BirthdayPageState extends State<BirthdayPage> {
         diameterRatio: 1.5,
         physics: const FixedExtentScrollPhysics(),
         onSelectedItemChanged: onSelectedItemChanged,
-        controller: FixedExtentScrollController(initialItem: initialItem),
+        controller: controller,
         childDelegate: ListWheelChildBuilderDelegate(
           builder: itemBuilder,
           childCount: itemCount,

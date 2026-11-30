@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/home_page/custom_bottom_navigation_bar.dart';
 import 'package:main_app/screens/home_page/home_content.dart';
+import 'package:main_app/screens/home_page/home_guide.dart';
+import 'package:main_app/screens/home_page/home_guide_overlay.dart';
+import 'package:main_app/services/auth_session.dart';
+import 'package:main_app/services/auth_storage.dart';
 import '../models/user_data_model.dart';
 import '../services/home_service.dart';
+import '../services/home_refresh_notifier.dart';
 import '../../search_page/search_page.dart';
-import '../../scanner_page/scanner_page.dart';
+import '../product_scan_tab.dart';
 import '../../dashboard_page/dashboard_page.dart';
 import '../../profile_page/profile_page.dart';
-import '../../authentication_page/phone_number_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -19,27 +23,96 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
 
-  // This future will hold the data for the home screen
   late Future<UserData> _userDataFuture;
+  UserData? _latestUserData;
+  Object? _loadError;
   final HomeService _homeService = HomeService();
+
+  final HomeGuide _guide = HomeGuide();
+  bool _guideVisible = false;
+  bool _guideCheckPending = true;
 
   @override
   void initState() {
     super.initState();
-    // Fetch data when the widget is first created
-    _userDataFuture = _homeService.getHomePageData();
+    HomeRefreshNotifier.instance.tick.addListener(_onRefreshRequested);
+    HomeGuideNotifier.instance.tick.addListener(_onGuideRequested);
+    _attachLoad(_homeService.getHomePageData());
+  }
+
+  @override
+  void dispose() {
+    HomeRefreshNotifier.instance.tick.removeListener(_onRefreshRequested);
+    HomeGuideNotifier.instance.tick.removeListener(_onGuideRequested);
+    super.dispose();
+  }
+
+  void _onRefreshRequested() {
+    _reloadData();
+  }
+
+  void _onGuideRequested() {
+    // Switch to the home tab and force-show the guide.
+    if (_selectedIndex != 0) {
+      setState(() => _selectedIndex = 0);
+    }
+    _maybeShowGuide(force: true);
+  }
+
+  Future<void> _maybeShowGuide({bool force = false}) async {
+    if (!mounted) return;
+    if (_latestUserData == null) return;
+    if (!force && !_guideCheckPending) return;
+    _guideCheckPending = false;
+
+    bool shouldShow = force;
+    if (!force) {
+      final seen = await AuthStorage.readString(kHomeGuideSeenKey);
+      shouldShow = seen == null || seen.isEmpty;
+    }
+    if (!mounted) return;
+    if (shouldShow && !_guideVisible) {
+      setState(() => _guideVisible = true);
+    }
+  }
+
+  void _finishGuide() async {
+    await AuthStorage.writeString(kHomeGuideSeenKey, 'true');
+    if (!mounted) return;
+    setState(() => _guideVisible = false);
   }
 
   void _onItemTapped(int index) {
+    final shouldRefreshHome = index == 0 && _selectedIndex != 0;
     setState(() {
       _selectedIndex = index;
     });
+    if (shouldRefreshHome) {
+      _reloadData();
+    }
   }
 
-  // A function to reload data if needed
   void _reloadData() {
-    setState(() {
-      _userDataFuture = _homeService.getHomePageData();
+    _attachLoad(_homeService.getHomePageData(), notify: true);
+  }
+
+  void _attachLoad(Future<UserData> future, {bool notify = false}) {
+    _userDataFuture = future;
+    _loadError = null;
+    if (notify && mounted) {
+      setState(() {});
+    }
+    future.then((data) {
+      if (!mounted || !identical(_userDataFuture, future)) return;
+      setState(() {
+        _latestUserData = data;
+        _loadError = null;
+      });
+      _maybeShowGuide();
+    }).catchError((Object error) {
+      if (!mounted || !identical(_userDataFuture, future)) return;
+      if (handleSessionExpired(context, error)) return;
+      setState(() => _loadError = error);
     });
   }
 
@@ -49,65 +122,54 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildPageContent(int index) {
     if (index == 0) {
-      return FutureBuilder<UserData>(
-        future: _userDataFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            final err = snapshot.error.toString();
-            final isUnauthorized = err.contains('401');
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('Failed to load data.'),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      snapshot.error.toString(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.grey),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (!isUnauthorized)
-                    ElevatedButton(
-                      onPressed: _reloadData,
-                      child: const Text('Try Again'),
-                    ),
-                  if (isUnauthorized)
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).pushAndRemoveUntil(
-                          MaterialPageRoute(
-                            builder: (context) => const PhoneNumberPage(),
-                          ),
-                          (route) => false,
-                        );
-                      },
-                      child: const Text('Sign in again'),
-                    ),
-                ],
+      if (_latestUserData != null) {
+        return HomeContent(
+          userData: _latestUserData!,
+          onWaterTap: _onWaterTapped,
+          guide: _guide,
+        );
+      }
+      if (_loadError != null) {
+        final err = _loadError.toString();
+        final isUnauthorized = isSessionExpiredError(_loadError!);
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text('بارگذاری اطلاعات ممکن نشد.'),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  isUnauthorized
+                      ? 'نشست شما منقضی شده است.'
+                      : err,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.grey),
+                ),
               ),
-            );
-          } else if (snapshot.hasData) {
-            return HomeContent(
-              userData: snapshot.data!,
-              onWaterTap: _onWaterTapped,
-            );
-          } else {
-            return const Center(child: Text('No data available.'));
-          }
-        },
-      );
+              const SizedBox(height: 16),
+              if (!isUnauthorized)
+                ElevatedButton(
+                  onPressed: _reloadData,
+                  child: const Text('تلاش مجدد'),
+                ),
+              if (isUnauthorized)
+                ElevatedButton(
+                  onPressed: () => redirectToLogin(context),
+                  child: const Text('ورود مجدد'),
+                ),
+            ],
+          ),
+        );
+      }
+      return const Center(child: CircularProgressIndicator());
     }
     // Return other pages based on index
     return [
       Container(), // Placeholder for HomeContent
       const SearchPage(),
-      const ProductScannerScreen(),
+      const ProductScanTab(),
       const DashboardPage(),
       const ProfilePage(),
     ][_selectedIndex];
@@ -115,12 +177,33 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F5F7),
-      body: _buildPageContent(_selectedIndex),
-      bottomNavigationBar: CustomBottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
+    return PopScope(
+      canPop: _selectedIndex == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_selectedIndex != 0) {
+          setState(() {
+            _selectedIndex = 0;
+          });
+          _reloadData();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF3F5F7),
+        body: Stack(
+          children: [
+            _buildPageContent(_selectedIndex),
+            if (_guideVisible)
+              HomeGuideOverlay(
+                guide: _guide,
+                onFinished: _finishGuide,
+              ),
+          ],
+        ),
+        bottomNavigationBar: CustomBottomNavigationBar(
+          currentIndex: _selectedIndex,
+          onTap: _onItemTapped,
+        ),
       ),
     );
   }

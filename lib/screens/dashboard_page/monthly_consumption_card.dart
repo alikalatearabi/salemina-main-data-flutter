@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 
 import '../product_page/custom_indicator_bottom_sheet.dart';
+import 'dashboard_format.dart';
+import 'threshold_charts.dart';
 
 class MonthlyConsumptionChart extends StatelessWidget {
   final String title;
@@ -19,7 +21,7 @@ class MonthlyConsumptionChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    List<String> days = List.generate(30, (index) => '${index + 1}');
+    List<String> days = List.generate(30, (index) => formatDashboardDayLabel(index + 1));
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -76,14 +78,18 @@ class MonthlyConsumptionChart extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           SfCartesianChart(
-            primaryXAxis: CategoryAxis(),
-            primaryYAxis: NumericAxis(isVisible: false),
+            tooltipBehavior: TooltipBehavior(enable: true, header: ''),
+            primaryXAxis: const CategoryAxis(),
+            primaryYAxis: dashboardHiddenNumericAxis(
+              values: primaryValues,
+              thresholds: secondaryValues ?? const [],
+            ),
             series: <CartesianSeries<dynamic, dynamic>>[
               if (isComparisonMode) ...[
                 SplineAreaSeries<ChartData, String>(
                   dataSource: List.generate(primaryValues.length, (index) {
                     return ChartData(
-                      days[index],
+                      _label(index, days),
                       primaryValues[index],
                       Colors.grey.shade400,
                     );
@@ -102,7 +108,7 @@ class MonthlyConsumptionChart extends StatelessWidget {
                 SplineAreaSeries<ChartData, String>(
                   dataSource: List.generate(secondaryValues?.length ?? 0, (index) {
                     return ChartData(
-                      days[index],
+                      _label(index, days),
                       secondaryValues![index],
                       Colors.green,
                     );
@@ -122,7 +128,7 @@ class MonthlyConsumptionChart extends StatelessWidget {
                 SplineAreaSeries<ChartData, String>(
                   dataSource: List.generate(primaryValues.length, (index) {
                     return ChartData(
-                      days[index],
+                      _label(index, days),
                       primaryValues[index],
                       Colors.green,
                     );
@@ -138,12 +144,31 @@ class MonthlyConsumptionChart extends StatelessWidget {
                     colors: [Colors.green.shade200.withOpacity(0.5), Colors.green.withOpacity(0.5)],
                   ),
                 ),
-              ]
+              ],
+              if (secondaryValues != null && secondaryValues!.isNotEmpty)
+                dashboardThresholdSeries(
+                  List<DashboardChartPoint>.generate(secondaryValues!.length, (index) {
+                    return DashboardChartPoint(
+                      _label(index, days),
+                      secondaryValues![index],
+                      dashboardThresholdColor,
+                    );
+                  }),
+                ),
             ],
           ),
+          if (secondaryValues != null && secondaryValues!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            dashboardThresholdLegend(),
+          ],
         ],
       ),
     );
+  }
+
+  String _label(int index, List<String> days) {
+    if (index >= 0 && index < days.length) return days[index];
+    return formatDashboardDayLabel(index + 1);
   }
 }
 

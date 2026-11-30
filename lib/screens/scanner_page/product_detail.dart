@@ -138,11 +138,36 @@ class ProductDetail extends StatelessWidget {
     return const Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        RadialChartWidget(label: 'نمک', value: 100, color: Color(0xFF4BB4D8)),
-        RadialChartWidget(label: 'قند', value: 70, color: Color(0xFFF2506E)),
-        RadialChartWidget(label: 'اسید چرب', value: 55, color: Color(0xFF8348F9)),
-        RadialChartWidget(label: 'چربی', value: 40, color: Color(0xFFF5AE32)),
-        RadialChartWidget(label: 'کالری', value: 20, color: Colors.black),
+        RadialChartWidget(
+          label: 'نمک',
+          centerText: '100g',
+          fillPercent: 100,
+          color: Color(0xFF4BB4D8),
+        ),
+        RadialChartWidget(
+          label: 'قند',
+          centerText: '70g',
+          fillPercent: 70,
+          color: Color(0xFFF2506E),
+        ),
+        RadialChartWidget(
+          label: 'اسید چرب',
+          centerText: '55g',
+          fillPercent: 55,
+          color: Color(0xFF8348F9),
+        ),
+        RadialChartWidget(
+          label: 'چربی',
+          centerText: '40g',
+          fillPercent: 40,
+          color: Color(0xFFF5AE32),
+        ),
+        RadialChartWidget(
+          label: 'کالری',
+          centerText: '20',
+          fillPercent: 20,
+          color: Colors.black,
+        ),
       ],
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/personal_info/ideal_weight_page.dart';
 import 'package:main_app/utility/english_to_persian_number.dart';
+import 'package:main_app/utility/bmi_calculator.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 
 class WeightPage extends StatefulWidget {
   final int userId;
@@ -55,6 +57,8 @@ class WeightPageState extends State<WeightPage> {
                   ),
                   const SizedBox(height: 20),
                   _buildWeightField(),
+                  const SizedBox(height: 16),
+                  _buildBmiReadout(),
                   const Spacer(),
                   _buildSubmitButton(),
                 ],
@@ -113,42 +117,26 @@ class WeightPageState extends State<WeightPage> {
 
   Widget _buildHeader() {
     return Container(
-      margin: const EdgeInsets.only(top: 30),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Row(
-            children: [
-              Text(
-                'وزن',
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: const Color(0xFF018A08),
-                width: 2.0,
-              ),
-            ),
-            child: const Text(
-              "۵ از ۱۲",
-              style: TextStyle(
-                color: Color(0xFF018A08),
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
+      margin: const EdgeInsets.only(top: 10),
+      child: const SignupOnboardingHeader(
+        title: 'وزن',
+        stepLabel: "۵ از ۱۲",
+      ),
+    );
+  }
+
+  Widget _buildBmiReadout() {
+    final weight = selectedWeight + (selectedDecimal * 0.1);
+    final bmi = BmiCalculator.value(weight, widget.height);
+    final category = BmiCalculator.categoryFa(bmi);
+    final bmiText = toPersianNumber(bmi.toStringAsFixed(1));
+    return Text(
+      'BMI شما: $bmiText  —  $category',
+      textAlign: TextAlign.start,
+      style: const TextStyle(
+        fontSize: 15,
+        color: Color(0xFF657381),
+        fontWeight: FontWeight.w600,
       ),
     );
   }

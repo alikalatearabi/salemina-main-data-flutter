@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/activity_diet_page/activity_level_page.dart';
+import 'package:main_app/utility/bmi_calculator.dart';
 import 'package:main_app/utility/english_to_persian_number.dart';
 import 'package:main_app/services/physical_attributes_service.dart';
+import 'package:main_app/widgets/bmi_range_bar.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 
 class IdealWeightPage extends StatefulWidget {
   final int userId;
@@ -29,9 +32,13 @@ class IdealWeightPageState extends State<IdealWeightPage> {
   @override
   void initState() {
     super.initState();
-    // Initialize with ideal weight as current weight (user can change)
-    selectedWeight = widget.weight.floor();
-    selectedDecimal = ((widget.weight - widget.weight.floor()) * 10).round();
+    final suggestedKg = BmiCalculator.weightFor(
+      BmiCalculator.suggested,
+      widget.height,
+    );
+    selectedWeight = suggestedKg.floor().clamp(30, 199);
+    selectedDecimal =
+        ((suggestedKg - selectedWeight) * 10).round().clamp(0, 9);
   }
 
   // Submit physical attributes to the API
@@ -103,16 +110,27 @@ class IdealWeightPageState extends State<IdealWeightPage> {
                   _buildHeader(),
                   const SizedBox(height: 20),
                   const Text(
-                    "لطفا وزن ایده‌آل خود را به کیلوگرم وارد کنید",
+                    "وزن ایده‌آل پیشنهادی بر اساس BMI سالم برای شما محاسبه شده است. می‌توانید وزن هدف خود را تغییر دهید.",
                     style: TextStyle(
                       color: Colors.black,
                       fontSize: 17,
                       fontWeight: FontWeight.normal,
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  _buildWeightField(),
-                  const Spacer(),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildWeightField(),
+                          const SizedBox(height: 20),
+                          _buildBmiSection(),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   _buildSubmitButton(),
                 ],
               ),
@@ -166,42 +184,10 @@ class IdealWeightPageState extends State<IdealWeightPage> {
 
   Widget _buildHeader() {
     return Container(
-      margin: const EdgeInsets.only(top: 30),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Row(
-            children: [
-              Text(
-                "وزن ایده‌آل",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: const Color(0xFF018A08),
-                width: 2.0,
-              ),
-            ),
-            child: const Text(
-              "۶ از ۱۲",
-              style: TextStyle(
-                color: Color(0xFF018A08),
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
+      margin: const EdgeInsets.only(top: 10),
+      child: const SignupOnboardingHeader(
+        title: "وزن ایده‌آل",
+        stepLabel: "۶ از ۱۲",
       ),
     );
   }
@@ -267,17 +253,54 @@ class IdealWeightPageState extends State<IdealWeightPage> {
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        const Padding(
-          padding: EdgeInsets.all(10.0),
-          child: Text(
-            "محدوده سلامت BMI شما طبق محاسبات سالمینا مطابق محدوده سبز مشخص شده پایین می‌باشد.\nلطفا وزن هدف خود را در محدوده ایده‌آل سبز رنگ مشخص کنید.",
-            textAlign: TextAlign.start,
-            style: TextStyle(
-              fontSize: 15,
-              color: Color(0xFF657381),
-              height: 1.5,
-            ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _buildBmiSection() {
+    final currentBmi = BmiCalculator.value(widget.weight, widget.height);
+    final targetWeight = selectedWeight + (selectedDecimal * 0.1);
+    final targetBmi = BmiCalculator.value(targetWeight, widget.height);
+    final minKg = BmiCalculator.weightFor(
+      BmiCalculator.healthyMin,
+      widget.height,
+    );
+    final maxKg = BmiCalculator.weightFor(
+      BmiCalculator.healthyMax,
+      widget.height,
+    );
+    final suggestedKg = BmiCalculator.weightFor(
+      BmiCalculator.suggested,
+      widget.height,
+    );
+    final inRange = BmiCalculator.isHealthy(targetBmi);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BmiRangeBar(bmi: currentBmi, targetBmi: targetBmi),
+        const SizedBox(height: 16),
+        Text(
+          'محدوده وزن سالم شما ${toPersianNumber(minKg.toStringAsFixed(1))} تا ${toPersianNumber(maxKg.toStringAsFixed(1))} کیلوگرم است. وزن پیشنهادی سالمینا: ${toPersianNumber(suggestedKg.toStringAsFixed(1))} کیلوگرم.',
+          textAlign: TextAlign.start,
+          style: const TextStyle(
+            fontSize: 14,
+            color: Color(0xFF657381),
+            height: 1.6,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          inRange
+              ? 'وزن هدف شما در محدوده سبز (سالم) قرار دارد.'
+              : 'وزن هدف انتخاب‌شده خارج از محدوده سبز است. بهتر است هدف را در بازه سالم نگه دارید.',
+          textAlign: TextAlign.start,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: inRange ? const Color(0xFF018A08) : const Color(0xFFF2506E),
+            height: 1.5,
           ),
         ),
       ],

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 
 import 'consumption_details_page.dart';
+import 'dashboard_format.dart';
+import 'services/dashboard_service.dart';
+import 'threshold_charts.dart';
 
 class WeeklyContent extends StatefulWidget {
   const WeeklyContent({super.key});
@@ -11,97 +14,113 @@ class WeeklyContent extends StatefulWidget {
 }
 
 class _WeeklyContentState extends State<WeeklyContent> {
-  final GlobalKey _rootKey = GlobalKey();
-  Size? _rootSize;
-  List<double> initialValues = List.generate(365, (index) => index * index - 10);
-  List<double> compareValues = List.generate(365, (index) => index * -1 * index * index + 1);
+  late Future<WeeklyDashboardData> _weeklyFuture;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final renderBox = _rootKey.currentContext!.findRenderObject() as RenderBox;
-      setState(() => _rootSize = renderBox.size);
-    });
+    _weeklyFuture = DashboardService().fetchWeeklySummary();
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      key: _rootKey,
       alignment: Alignment.center,
       padding: const EdgeInsets.all(24),
-      child: _rootSize == null
-          ? const SizedBox.shrink()
-          : Column(
-        textDirection: TextDirection.ltr,
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Row(
-            textDirection: TextDirection.ltr,
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildCalorieCard(context),
-              _buildFattyAcidCard(context),
-            ],
-          ),
-          Row(
-            textDirection: TextDirection.ltr,
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildFatCard(context),
-              _buildSaltCard(context),
-            ],
-          ),
-          _buildSugarCard(context),
-        ],
-      ),
-    );
-  }
+      child: FutureBuilder<WeeklyDashboardData>(
+        future: _weeklyFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'خطا در دریافت اطلاعات داشبورد',
+                    textDirection: TextDirection.rtl,
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _weeklyFuture = DashboardService().fetchWeeklySummary();
+                      });
+                    },
+                    child: const Text('تلاش مجدد'),
+                  ),
+                ],
+              ),
+            );
+          }
 
-  Widget _buildSugarCard(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => ConsumptionDetailsPage(title: 'قند', primaryValues: initialValues, recommendedValues: compareValues,),
-          ),
-        );
-      },
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final totalW = constraints.maxWidth;
-          final screenW = MediaQuery.of(context).size.width;
-          final cardW = screenW * 0.41;
-          final eachSpace = (totalW - 2 * cardW) / 3;
-          final sugarW = 2 * cardW + eachSpace;
-          return Container(
-            height: _rootSize!.height * 0.2,
-            width: sugarW,
-            padding: const EdgeInsets.all(16),
-            decoration: _boxDecoration(),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              textDirection: TextDirection.rtl,
+          final data = snapshot.data!;
+          final caloriesValues = data.dailySummaries.map((e) => e.calories).toList();
+          final fatValues = data.dailySummaries.map((e) => e.fat).toList();
+          final transValues = data.dailySummaries.map((e) => e.transFattyAcids).toList();
+          final sugarValues = data.dailySummaries.map((e) => e.sugar).toList();
+          final saltValues = data.dailySummaries.map((e) => e.salt).toList();
+          final simCalories = data.simulatedDailySummaries.map((e) => e.calories).toList();
+          final simFat = data.simulatedDailySummaries.map((e) => e.fat).toList();
+          final simTrans = data.simulatedDailySummaries.map((e) => e.transFattyAcids).toList();
+          final simSugar = data.simulatedDailySummaries.map((e) => e.sugar).toList();
+          final simSalt = data.simulatedDailySummaries.map((e) => e.salt).toList();
+
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Column(
-                  textDirection: TextDirection.ltr,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Text('قند', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    SizedBox(height: 4),
-                    Text('۳۹ گرم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.red)),
-                    SizedBox(height: 4),
-                    Text(
-                      'باقی مانده مصرف مجاز 555 گرم',
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF657381)),
-                    ),
-                  ],
+                _buildMetricCard(
+                  context: context,
+                  title: 'کالری',
+                  color: Colors.green[800]!,
+                  values: caloriesValues,
+                  simulatedValues: simCalories,
+                  dailyRecommended: data.recommendedCalories,
+                  unitLabel: 'کیلوکالری',
                 ),
-                SizedBox(width: 16,),
-                Expanded(child: _buildChart(context, Colors.red[800]!)),
+                const SizedBox(height: 12),
+                _buildMetricCard(
+                  context: context,
+                  title: 'اسید چرب',
+                  color: Colors.purple[800]!,
+                  values: transValues,
+                  simulatedValues: simTrans,
+                  dailyRecommended: data.recommendedTransFattyAcids,
+                  unitLabel: 'گرم',
+                ),
+                const SizedBox(height: 12),
+                _buildMetricCard(
+                  context: context,
+                  title: 'چربی',
+                  color: Colors.orange[800]!,
+                  values: fatValues,
+                  simulatedValues: simFat,
+                  dailyRecommended: data.recommendedFat,
+                  unitLabel: 'گرم',
+                ),
+                const SizedBox(height: 12),
+                _buildMetricCard(
+                  context: context,
+                  title: 'نمک',
+                  color: Colors.blue[800]!,
+                  values: saltValues,
+                  simulatedValues: simSalt,
+                  dailyRecommended: data.recommendedSalt,
+                  unitLabel: 'گرم',
+                ),
+                const SizedBox(height: 12),
+                _buildMetricCard(
+                  context: context,
+                  title: 'قند',
+                  color: Colors.red[800]!,
+                  values: sugarValues,
+                  simulatedValues: simSugar,
+                  dailyRecommended: data.recommendedSugar,
+                  unitLabel: 'گرم',
+                ),
               ],
             ),
           );
@@ -110,18 +129,46 @@ class _WeeklyContentState extends State<WeeklyContent> {
     );
   }
 
-  Widget _buildCalorieCard(BuildContext context) {
+  Widget _buildMetricCard({
+    required BuildContext context,
+    required String title,
+    required Color color,
+    required List<double> values,
+    List<double> simulatedValues = const [],
+    required double dailyRecommended,
+    required String unitLabel,
+  }) {
+    final consumed = periodConsumedTotal(values);
+    final recommended = periodRecommendedLimit(
+      dailyRecommended,
+      DashboardPeriodLimit.weekly,
+    );
+    final remaining = recommended - consumed;
+    final pointRecommended = periodPointRecommendedLimits(
+      dailyLimit: dailyRecommended,
+      period: DashboardPeriodLimit.weekly,
+      pointCount: values.length,
+    );
     return InkWell(
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (context) => ConsumptionDetailsPage(title: 'کالری', primaryValues: initialValues, recommendedValues: compareValues,),
+            builder: (context) => ConsumptionDetailsPage(
+              title: title,
+              unitLabel: unitLabelForMetricTitle(title),
+              primaryValues: _expandToYear(values),
+              recommendedValues: _expandToYear(pointRecommended),
+              simulatedValues: simulatedValues.isEmpty
+                  ? const []
+                  : _expandToYear(simulatedValues),
+            ),
           ),
         );
       },
-      child: Container(
-        height: _rootSize!.height * 0.326,
-        width: MediaQuery.of(context).size.width * 0.41,
+      child: SizedBox(
+        width: double.infinity,
+        height: 248,
+        child: Container(
         padding: const EdgeInsets.all(16),
         decoration: _boxDecoration(),
         child: Column(
@@ -129,126 +176,34 @@ class _WeeklyContentState extends State<WeeklyContent> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Text('کالری', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            const Text('۳۹ کیلوکالری', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.green)),
+            Text(
+              '${formatDashboardAmount(consumed)} $unitLabel',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color),
+            ),
             const SizedBox(height: 4),
-            const Text(
-              'باقی مانده مصرف مجاز 555 گرم',
+            Text(
+              allowedLimitCaption(recommended, unitLabel),
               textDirection: TextDirection.rtl,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF657381)),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: dashboardThresholdColor),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              remainingLimitCaption(remaining, unitLabel),
+              textDirection: TextDirection.rtl,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: remaining < 0 ? dashboardOverLimitColor : const Color(0xFF657381),
+              ),
             ),
             const SizedBox(height: 10),
-            Expanded(child: _buildChart(context, Colors.green[800]!)),
+            Expanded(child: _buildChart(values, color, pointRecommended)),
+            const SizedBox(height: 6),
+            dashboardThresholdLegend(),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildFattyAcidCard(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => ConsumptionDetailsPage(title: 'اسیدچرب', primaryValues: initialValues, recommendedValues: compareValues,),
-          ),
-        );
-      },
-      child: Container(
-        height: _rootSize!.height * 0.326,
-        width: MediaQuery.of(context).size.width * 0.41,
-        padding: const EdgeInsets.all(16),
-        decoration: _boxDecoration(),
-        child: Column(
-          textDirection: TextDirection.ltr,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Text('اسید چرب', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            const Text('۳۹ گرم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.purple)),
-            const SizedBox(height: 4),
-            const Text(
-              'باقی مانده مصرف مجاز 555 گرم',
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF657381)),
-            ),
-            const SizedBox(height: 10),
-            Expanded(child: _buildChart(context, Colors.purple[800]!)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFatCard(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => ConsumptionDetailsPage(title: 'چربی', primaryValues: initialValues, recommendedValues: compareValues,),
-          ),
-        );
-      },
-      child: Container(
-        height: _rootSize!.height * 0.326,
-        width: MediaQuery.of(context).size.width * 0.41,
-        padding: const EdgeInsets.all(16),
-        decoration: _boxDecoration(),
-        child: Column(
-          textDirection: TextDirection.ltr,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Text('چربی', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            const Text('۳۹ گرم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.orange)),
-            const SizedBox(height: 4),
-            const Text(
-              'باقی مانده مصرف مجاز 555 گرم',
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF657381)),
-            ),
-            const SizedBox(height: 10),
-            Expanded(child: _buildChart(context, Colors.orange[800]!)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSaltCard(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => ConsumptionDetailsPage(title: 'نمک', primaryValues: initialValues, recommendedValues: compareValues,),
-          ),
-        );
-      },
-      child: Container(
-        height: _rootSize!.height * 0.326,
-        width: MediaQuery.of(context).size.width * 0.41,
-        padding: const EdgeInsets.all(16),
-        decoration: _boxDecoration(),
-        child: Column(
-          textDirection: TextDirection.ltr,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Text('نمک', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            const Text('۳۹ گرم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.blue)),
-            const SizedBox(height: 4),
-            const Text(
-              'باقی مانده مصرف مجاز 555 گرم',
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF657381)),
-            ),
-            const SizedBox(height: 10),
-            Expanded(child: _buildChart(context, Colors.blue[800]!)),
-          ],
         ),
       ),
     );
@@ -260,36 +215,64 @@ class _WeeklyContentState extends State<WeeklyContent> {
     boxShadow: [BoxShadow(color: Colors.grey.shade200, blurRadius: 5, spreadRadius: 1)],
   );
 
-  Widget _buildChart(BuildContext context, Color barColor) {
+  List<double> _expandToYear(List<double> values) {
+    if (values.isEmpty) return List<double>.filled(365, 0);
+    if (values.length >= 365) {
+      return values.sublist(values.length - 365);
+    }
+    final pad = List<double>.filled(365 - values.length, values.first);
+    return [...pad, ...values];
+  }
+
+  Widget _buildChart(List<double> values, Color barColor, List<double> thresholds) {
+    final visibleValues = values.length > 7 ? values.sublist(values.length - 7) : values;
+    final visibleThresholds = thresholds.length > 7
+        ? thresholds.sublist(thresholds.length - 7)
+        : thresholds;
+    final points = _getChartData(visibleValues, barColor, visibleThresholds);
+    final limitPoints = List<DashboardChartPoint>.generate(points.length, (index) {
+      final limit = index < visibleThresholds.length ? visibleThresholds[index] : 0.0;
+      return DashboardChartPoint(points[index].x, limit, dashboardThresholdColor);
+    });
     return SfCartesianChart(
-      primaryXAxis: CategoryAxis(isVisible: false),
-      primaryYAxis: NumericAxis(isVisible: false),
+      tooltipBehavior: TooltipBehavior(enable: true, header: ''),
+      primaryXAxis: const CategoryAxis(isVisible: false),
+      primaryYAxis: dashboardHiddenNumericAxis(
+        values: visibleValues.isEmpty ? const [0.0] : visibleValues,
+        thresholds: visibleThresholds,
+      ),
       series: <CartesianSeries<dynamic, dynamic>>[
-        ColumnSeries<_ChartData, String>(
-          dataSource: _getChartData(barColor),
-          xValueMapper: (_ChartData data, _) => data.x,
-          yValueMapper: (_ChartData data, _) => data.y,
-          pointColorMapper: (_ChartData data, _) => data.color,
+        ColumnSeries<DashboardChartPoint, String>(
+          dataSource: points,
+          xValueMapper: (data, _) => data.x,
+          yValueMapper: (data, _) => data.y,
+          pointColorMapper: (data, _) => data.color,
           borderRadius: const BorderRadius.all(Radius.circular(6)),
         ),
+        dashboardThresholdSeries(limitPoints),
       ],
     );
   }
 
-  List<_ChartData> _getChartData(Color barColor) => [
-    _ChartData('Day1', 1, Colors.grey),
-    _ChartData('Day2', 2, Colors.grey),
-    _ChartData('Day3', 3, Colors.grey),
-    _ChartData('Day4', 2, barColor),
-    _ChartData('Day5', 3, barColor),
-    _ChartData('Day6', 4, barColor),
-    _ChartData('Day7', 5, barColor),
-  ];
-}
-
-class _ChartData {
-  final String x;
-  final double y;
-  final Color color;
-  _ChartData(this.x, this.y, this.color);
+  List<DashboardChartPoint> _getChartData(
+    List<double> values,
+    Color barColor,
+    List<double> thresholds,
+  ) {
+    if (values.isEmpty) {
+      return const [
+        DashboardChartPoint('Day1', 0, Colors.grey),
+      ];
+    }
+    return List.generate(values.length, (index) {
+      final isHighlighted = index == values.length - 1;
+      final threshold = index < thresholds.length ? thresholds[index] : 0.0;
+      final baseColor = isHighlighted ? barColor : Colors.grey.shade400;
+      return DashboardChartPoint(
+        'Day${index + 1}',
+        values[index],
+        consumptionBarColor(values[index], threshold, baseColor),
+      );
+    });
+  }
 }

@@ -148,8 +148,9 @@ class CodeInputPageState extends State<CodeInputPage> {
       }
 
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (context) => target),
+        (route) => false,
       );
     } catch (e) {
       if (!mounted) return;
@@ -179,240 +180,261 @@ class CodeInputPageState extends State<CodeInputPage> {
     final screenHeight = MediaQuery.of(context).size.height;
     return Scaffold(
       backgroundColor: Colors.grey[100],
+      resizeToAvoidBottomInset: true,
       body: SafeArea(
-        child: Stack(
-          children: [
-            ClipPath(
-              clipper: TopArcClipper(),
-              child: Container(
-                height: screenHeight,
-                color: Colors.white,
-              ),
-            ),
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(height: screenHeight * 0.06),
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.of(context).pop();
-                        },
-                        child: SvgPicture.asset(
-                          'assets/icons/arrow-right.svg',
-                          width: 20,
-                          height: 20,
-                          color: Colors.white,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ClipPath(
+                          clipper: TopArcClipper(),
+                          child: Container(color: Colors.white),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 16),
-                    const Text(
-                      'کد فعال‌سازی',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black,
-                      ),
-                      textAlign: TextAlign.right,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'کد فعال‌سازی ارسال شده به شماره ${toFarsiNumber(widget.phoneNumber)} را وارد کنید.',
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w300,
-                        color: Colors.black,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Container(
-                      width: MediaQuery.of(context).size.width * 0.9,
-                      margin: const EdgeInsets.only(bottom: 20),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: TextButton.styleFrom(
-                            backgroundColor:
-                                const Color.fromRGBO(146, 158, 170, 0.16),
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 10, horizontal: 18),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: const Text(
-                            'ویرایش شماره موبایل',
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: MediaQuery.of(context).size.width * 0.9,
-                      child: Row(
-                        textDirection: TextDirection.ltr,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: List.generate(5, (index) {
-                          return Flexible(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4.0,
-                              ),
-                              child: SizedBox(
-                                height: 60,
-                                child: TextFormField(
-                                  controller: _controllers[index],
-                                  focusNode: _focusNodes[index],
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.center,
-                                  maxLength: 1,
-                                  style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.normal),
-                                  decoration: InputDecoration(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      vertical: 15,
-                                    ),
-                                    counterText: '',
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(15),
-                                      borderSide: BorderSide(
-                                        color: _focusNodes[index].hasFocus
-                                            ? const Color(0xFF232A34)
-                                            : const Color(0xFF657381),
-                                        width: 2,
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(15),
-                                      borderSide: const BorderSide(
-                                        color: Color(0xFF232A34),
-                                        width: 2,
-                                      ),
-                                    ),
-                                  ),
-                                  onChanged: (value) {
-                                    _checkCodeLength();
-                                    _onInputChange(value, index);
+                      Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Padding(
+                          padding: const EdgeInsets.all(24.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(height: screenHeight * 0.06),
+                              Align(
+                                alignment: Alignment.topRight,
+                                child: InkWell(
+                                  onTap: () {
+                                    Navigator.of(context).pop();
                                   },
+                                  child: SvgPicture.asset(
+                                    'assets/icons/arrow-right.svg',
+                                    width: 20,
+                                    height: 20,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        }),
-                      ),
-                    ),
-                    Container(
-                      width: MediaQuery.of(context).size.width * 0.9,
-                      margin: const EdgeInsets.only(top: 20),
-                      child: _secondsRemaining > 0
-                          ? Align(
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                'ارسال مجدد کد تا ${_formatTime(_secondsRemaining)} دیگر',
+                              const SizedBox(height: 16),
+                              const Text(
+                                'کد فعال‌سازی',
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                                textAlign: TextAlign.right,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'کد فعال‌سازی ارسال شده به شماره ${toFarsiNumber(widget.phoneNumber)} را وارد کنید.',
+                                textAlign: TextAlign.right,
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w300,
-                                  color: Color(0xFF657380),
+                                  color: Colors.black,
                                 ),
                               ),
-                            )
-                          : Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _secondsRemaining = 60;
-                                    _startTimer();
-                                  });
-                                },
-                                style: TextButton.styleFrom(
-                                  backgroundColor:
-                                      const Color.fromRGBO(1, 138, 8, 0.16),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
-                                    horizontal: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'ارسال مجدد کد',
-                                  style: TextStyle(
-                                    color: Color.fromRGBO(1, 91, 5, 1),
+                              const SizedBox(height: 24),
+                              Container(
+                                width: MediaQuery.of(context).size.width * 0.9,
+                                margin: const EdgeInsets.only(bottom: 20),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () => Navigator.pop(context),
+                                    style: TextButton.styleFrom(
+                                      backgroundColor: const Color.fromRGBO(
+                                          146, 158, 170, 0.16),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 10, horizontal: 18),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'ویرایش شماره موبایل',
+                                      style: TextStyle(
+                                        color: Colors.black,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: ElevatedButton(
-                        onPressed:
-                            _isButtonEnabled && !_isSubmitting ? _submitCode : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF018A08),
-                          disabledBackgroundColor:
-                          const Color(0xFFE5E8EB),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                          padding: EdgeInsets.zero,
-                        ),
-                        child:Row(
-                          textDirection: TextDirection.ltr,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SvgPicture.asset(
-                              'assets/icons/arrow-left.svg',
-                              width: 24,
-                              height: 24,
-                              colorFilter: ColorFilter.mode(
-                                _isButtonEnabled
-                                    ? Colors.white
-                                    : const Color(0xFFA2ADB8),
-                                BlendMode.srcIn,
+                              SizedBox(
+                                width: MediaQuery.of(context).size.width * 0.9,
+                                child: Row(
+                                  textDirection: TextDirection.ltr,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: List.generate(5, (index) {
+                                    return Flexible(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.0,
+                                        ),
+                                        child: SizedBox(
+                                          height: 60,
+                                          child: TextFormField(
+                                            controller: _controllers[index],
+                                            focusNode: _focusNodes[index],
+                                            keyboardType: TextInputType.number,
+                                            textAlign: TextAlign.center,
+                                            maxLength: 1,
+                                            style: const TextStyle(
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.normal),
+                                            decoration: InputDecoration(
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                vertical: 15,
+                                              ),
+                                              counterText: '',
+                                              border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(15),
+                                                borderSide: BorderSide(
+                                                  color: _focusNodes[index]
+                                                          .hasFocus
+                                                      ? const Color(0xFF232A34)
+                                                      : const Color(0xFF657381),
+                                                  width: 2,
+                                                ),
+                                              ),
+                                              focusedBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(15),
+                                                borderSide: const BorderSide(
+                                                  color: Color(0xFF232A34),
+                                                  width: 2,
+                                                ),
+                                              ),
+                                            ),
+                                            onChanged: (value) {
+                                              _checkCodeLength();
+                                              _onInputChange(value, index);
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'تایید و ادامه',
-                              style: TextStyle(
-                                color: _isButtonEnabled
-                                    ? Colors.white
-                                    : const Color(0xFFA2ADB8),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                              Container(
+                                width: MediaQuery.of(context).size.width * 0.9,
+                                margin: const EdgeInsets.only(top: 20),
+                                child: _secondsRemaining > 0
+                                    ? Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                          'ارسال مجدد کد تا ${_formatTime(_secondsRemaining)} دیگر',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w300,
+                                            color: Color(0xFF657380),
+                                          ),
+                                        ),
+                                      )
+                                    : Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton(
+                                          onPressed: () {
+                                            setState(() {
+                                              _secondsRemaining = 60;
+                                              _startTimer();
+                                            });
+                                          },
+                                          style: TextButton.styleFrom(
+                                            backgroundColor:
+                                                const Color.fromRGBO(
+                                                    1, 138, 8, 0.16),
+                                            textStyle: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 8,
+                                              horizontal: 12,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'ارسال مجدد کد',
+                                            style: TextStyle(
+                                              color: Color.fromRGBO(1, 91, 5, 1),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                               ),
-                            ),
-                          ],
+                              const Spacer(),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton(
+                                  onPressed: _isButtonEnabled && !_isSubmitting
+                                      ? _submitCode
+                                      : null,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF018A08),
+                                    disabledBackgroundColor:
+                                        const Color(0xFFE5E8EB),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(12)),
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                  child: Row(
+                                    textDirection: TextDirection.ltr,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      SvgPicture.asset(
+                                        'assets/icons/arrow-left.svg',
+                                        width: 24,
+                                        height: 24,
+                                        colorFilter: ColorFilter.mode(
+                                          _isButtonEnabled
+                                              ? Colors.white
+                                              : const Color(0xFFA2ADB8),
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'تایید و ادامه',
+                                        style: TextStyle(
+                                          color: _isButtonEnabled
+                                              ? Colors.white
+                                              : const Color(0xFFA2ADB8),
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

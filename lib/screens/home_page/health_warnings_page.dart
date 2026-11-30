@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:main_app/screens/home_page/risk_details_modal.dart';
-import 'package:main_app/screens/home_page/services/mock_warning_service.dart';
+import 'package:main_app/screens/home_page/services/warning_service.dart';
+import 'package:main_app/screens/home_page/week_day_bands_row.dart';
 
 import 'health_helpers.dart';
 import 'models/health_warning.dart';
@@ -17,7 +18,7 @@ class HealthWarningsPage extends StatefulWidget {
 
 class _HealthWarningsPageState extends State<HealthWarningsPage> {
   late Future<List<HealthWarning>> _warningsFuture;
-  final MockWarningService _warningService = MockWarningService();
+  final WarningService _warningService = WarningService();
 
   @override
   void initState() {
@@ -111,21 +112,40 @@ class _WarningListItem extends StatelessWidget {
   final HealthWarning warning;
   const _WarningListItem({required this.warning});
 
-  // Helper to get tag properties
-  Map<String, dynamic> _getTagProperties(RiskTagLevel level) {
-    switch (level) {
+  Map<String, dynamic> _getTagProperties(HealthWarning warning) {
+    if (warning.band == 'near') {
+      return {
+        'text': 'نزدیک به آستانه',
+        'bgColor': Colors.orange.shade100,
+        'textColor': Colors.orange.shade800,
+      };
+    }
+    switch (warning.riskTagLevel) {
       case RiskTagLevel.high:
-        return {'text': 'ریسک بالا', 'bgColor': Colors.red.shade100, 'textColor': Colors.red.shade800};
+        return {
+          'text': 'ریسک بالا',
+          'bgColor': Colors.red.shade100,
+          'textColor': Colors.red.shade800,
+        };
       case RiskTagLevel.medium:
-        return {'text': 'ریسک متوسط', 'bgColor': Colors.orange.shade100, 'textColor': Colors.orange.shade800};
+        return {
+          'text': 'ریسک متوسط',
+          'bgColor': Colors.orange.shade100,
+          'textColor': Colors.orange.shade800,
+        };
       case RiskTagLevel.low:
-        return {'text': 'ریسک کم', 'bgColor': Colors.yellow.shade200, 'textColor': Colors.yellow.shade900};
+        return {
+          'text': 'ریسک کم',
+          'bgColor': Colors.yellow.shade200,
+          'textColor': Colors.yellow.shade900,
+        };
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final tagProps = _getTagProperties(warning.riskTagLevel);
+    final tagProps = _getTagProperties(warning);
+    final bands = warning.weekBands;
 
     return InkWell(
       onTap: () {
@@ -138,51 +158,64 @@ class _WarningListItem extends StatelessWidget {
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          textDirection: TextDirection.ltr,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: tagProps['bgColor'],
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                tagProps['text'],
-                style: TextStyle(color: tagProps['textColor'], fontWeight: FontWeight.bold, fontSize: 12),
-              ),
-            ),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                textDirection: TextDirection.ltr,
-                children: [
-                  Flexible(
-                    child: Text(
-                      warning.title,
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              textDirection: TextDirection.ltr,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: tagProps['bgColor'],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    tagProps['text'],
+                    style: TextStyle(
+                      color: tagProps['textColor'],
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    width: 24,
-                    height: 24,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Color(0xFFFEF1F3),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      warning.id.toString(),
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
-                    ),
+                ),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    textDirection: TextDirection.ltr,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          warning.title,
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFEF1F3),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          warning.id.toString(),
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+            if (bands != null && bands.hasAny) ...[
+              const SizedBox(height: 10),
+              WeekDayBandsRow(bands: bands, compact: true),
+            ],
           ],
         ),
       ),

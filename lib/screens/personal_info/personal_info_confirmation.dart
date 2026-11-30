@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:main_app/screens/personal_info/name_info.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 
 class PersonalInfoConfirmationPage extends StatelessWidget {
   final int userId;
@@ -77,37 +78,23 @@ class PersonalInfoConfirmationPage extends StatelessWidget {
   Widget _buildHeaderRow() {
     return Container(
       padding: const EdgeInsets.only(top: 30),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 80,
-            child: ElevatedButton(
-              onPressed: () {},
-              style: _buttonStyle(Colors.grey[200]!),
-              child: const Text(
-                "رد کردن",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.only(top: 5),
+      child: SignupOnboardingHeader(
+        title: "اطلاعات تکمیلی",
+        afterBack: SizedBox(
+          width: 80,
+          child: ElevatedButton(
+            onPressed: () {},
+            style: _buttonStyle(Colors.grey[200]!),
             child: const Text(
-              "اطلاعات تکمیلی",
+              "رد کردن",
               style: TextStyle(
                 color: Colors.black,
-                fontSize: 20,
                 fontWeight: FontWeight.bold,
+                fontSize: 16,
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

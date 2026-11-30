@@ -3,11 +3,25 @@ import 'package:main_app/screens/home_page/utils.dart';
 
 import 'custom_indicator_bottom_sheet.dart';
 import 'food_item_data.dart';
+import 'indicator_help_data.dart';
 
 class FoodInfoCard extends StatelessWidget {
   final List<FoodItemData> foodItems;
 
   const FoodInfoCard({super.key, required this.foodItems});
+
+  void _openHelp(BuildContext context, IndicatorHelp help) {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => CustomIndicatorBottomSheet(
+        title: help.title,
+        description: help.description,
+        minValue: 0,
+        maxValue: 100,
+        initialValue: 50,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,21 +48,13 @@ class FoodInfoCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 InkWell(
-                    onTap: (){
-                      showModalBottomSheet(
-                        context: context,
-                        builder: (BuildContext context) {
-                          return const CustomIndicatorBottomSheet(
-                            title: 'اطلاعات شاخص',
-                            description: 'توضیحات تکمیلی درباره شاخص های تغذیه‌ای',
-                            minValue: 0,
-                            maxValue: 100,
-                            initialValue: 50,
-                          );
-                        },
-                      );
-                    },
-                    child: Icon(Icons.info_outline, color: Color(0xFF464E59), size: 18)
+                    onTap: () => _openHelp(
+                          context,
+                          IndicatorHelpData.forSection(
+                              IndicatorSection.nutrientInfo),
+                        ),
+                    child: const Icon(Icons.info_outline,
+                        color: Color(0xFF464E59), size: 18)
                 ),
                 const Text(
                   'اطلاعات تغذیه ای',
@@ -77,6 +83,7 @@ class FoodInfoCard extends StatelessWidget {
               child: Column(
                 children: [
                   _buildInfoRow(
+                    context: context,
                     label: item.label,
                     value: valueStr,
                     status: item.status,
@@ -98,6 +105,7 @@ class FoodInfoCard extends StatelessWidget {
   }
 
   Widget _buildInfoRow({
+    required BuildContext context,
     required String label,
     required String value,
     required String status,
@@ -118,10 +126,22 @@ class FoodInfoCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               textDirection: TextDirection.rtl,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(fontSize: 12, color: Color(0xFF232A34),fontWeight: FontWeight.bold),
+                Row(
                   textDirection: TextDirection.rtl,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(fontSize: 12, color: Color(0xFF232A34),fontWeight: FontWeight.bold),
+                      textDirection: TextDirection.rtl,
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: () => _openHelp(
+                          context, IndicatorHelpData.forLabel(label)),
+                      child: const Icon(Icons.info_outline,
+                          size: 14, color: Color(0xFF9CA3AF)),
+                    ),
+                  ],
                 ),
                 Text(
                   value,

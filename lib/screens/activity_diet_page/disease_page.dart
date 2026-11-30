@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:main_app/screens/activity_diet_page/diet_page.dart';
 import 'package:main_app/models/user_data.dart';
 import 'package:main_app/services/disease_service.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 
 class DiseasePage extends StatefulWidget {
   final int userId;
@@ -148,49 +149,18 @@ class DiseasePageState extends State<DiseasePage> {
             ),
             Padding(
               padding: const EdgeInsets.only(
-                top: 90,
-                left: 25,
-                right: 25,
+                top: 80,
+                left: 30,
+                right: 30,
                 bottom: 16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 40),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5E9),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF018A08),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Text(
-                          "۸ از ۱۲",
-                          style: TextStyle(
-                            color: Color(0xFF018A08),
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, color: Colors.black),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    "بیماری‌ها",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
+                  const SignupOnboardingHeader(
+                    title: "بیماری‌ها",
+                    stepLabel: "۸ از ۱۲",
                   ),
                   const SizedBox(height: 12),
                   const Text(
@@ -256,7 +226,7 @@ class DiseasePageState extends State<DiseasePage> {
       radius: const Radius.circular(8),
       child: ListView.builder(
         controller: _scrollController,
-        padding: const EdgeInsets.only(left: 12),
+        padding: const EdgeInsets.only(left: 12, bottom: 24),
         itemCount: diseases.length,
         itemBuilder: (context, index) {
           final disease = diseases[index];
@@ -290,8 +260,8 @@ class DiseasePageState extends State<DiseasePage> {
               children: [
                 Icon(
                   isSelected
-                      ? Icons.check_circle
-                      : Icons.radio_button_unchecked,
+                      ? Icons.check_box
+                      : Icons.check_box_outline_blank,
                   color: isSelected ? const Color(0xFF018A08) : Colors.grey,
                 ),
                 const SizedBox(width: 16),

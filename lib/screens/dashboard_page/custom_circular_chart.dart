@@ -104,8 +104,12 @@ class CircularChartPainter extends CustomPainter {
     double startAngle = 3 * pi / 4;
     double fullSweepAngle = 3 * pi / 2;
 
-    double consumedAngle = fullSweepAngle * (consumed / total);
-    double recommendedAngle = fullSweepAngle * (recommended / total);
+    final safeTotal = total <= 0 ? 1 : total;
+    final consumedRatio = (consumed / safeTotal).clamp(0.0, 1.0);
+    final recommendedRatio = (recommended / safeTotal).clamp(0.0, 1.0);
+
+    double consumedAngle = fullSweepAngle * consumedRatio;
+    double recommendedAngle = fullSweepAngle * recommendedRatio;
 
     Paint backgroundPaint = Paint()
       ..color = Colors.grey.shade300

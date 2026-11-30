@@ -1,8 +1,6 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:main_app/screens/home_page/utils.dart';
-
-import '../plan_selection/controller/plan_selection_controller.dart';
+import 'package:main_app/screens/buy_subscription/buy_subscription_manager.dart';
+import 'package:main_app/services/subscription_state.dart';
 
 
 class ProfileHeaderWidget extends StatelessWidget {
@@ -18,7 +16,7 @@ class ProfileHeaderWidget extends StatelessWidget {
     return ClipPath(
       clipper: BottomArcClipper(),
       child: Container(
-        height: screenHeight * 0.22,
+        height: screenHeight * 0.16,
         decoration: const BoxDecoration(
           image: DecorationImage(
             alignment: Alignment.center,
@@ -46,7 +44,7 @@ class ProfileHeaderWidget extends StatelessWidget {
                     ),
                     OutlinedButton(
                       onPressed: () {
-                        ChooseYourPlanController(context).startPlanSelectionFlow();
+                        showSalminaPurchaseModals(context);
                       },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -55,12 +53,15 @@ class ProfileHeaderWidget extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: const Text(
-                        'خرید اشتراک',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
+                      child: ValueListenableBuilder<String?>(
+                        valueListenable: activePlan,
+                        builder: (_, plan, __) => Text(
+                          plan == null ? 'خرید اشتراک' : 'اشتراک فعال',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ),

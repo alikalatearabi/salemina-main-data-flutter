@@ -1,11 +1,26 @@
+import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/cupertino.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:main_app/services/profile_service.dart';
 
 class EditPersonalInfo extends StatefulWidget {
-  const EditPersonalInfo({Key? key}) : super(key: key);
+  final int userId;
+
+  /// Prefill from `GET /api/users/me` when opened from profile (Step 1).
+  final String? initialName;
+  final String? initialPhone;
+  final String? initialEmail;
+
+  const EditPersonalInfo({
+    Key? key,
+    required this.userId,
+    this.initialName,
+    this.initialPhone,
+    this.initialEmail,
+  }) : super(key: key);
 
   @override
   State<EditPersonalInfo> createState() => _EditPersonalInfoState();
@@ -16,13 +31,14 @@ class _EditPersonalInfoState extends State<EditPersonalInfo> {
   late TextEditingController phoneController;
   late TextEditingController emailController;
   File? _imageFile;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    nameController = TextEditingController(text: 'شهاب‌الدین علی عسکری');
-    phoneController = TextEditingController(text: '09123456789');
-    emailController = TextEditingController();
+    nameController = TextEditingController(text: widget.initialName?.trim() ?? '');
+    phoneController = TextEditingController(text: widget.initialPhone?.trim() ?? '');
+    emailController = TextEditingController(text: widget.initialEmail?.trim() ?? '');
   }
 
   @override
@@ -41,6 +57,66 @@ class _EditPersonalInfoState extends State<EditPersonalInfo> {
       setState(() {
         _imageFile = File(pickedFile.path);
       });
+    }
+  }
+
+  String _messageFromException(Object e) {
+    final s = e.toString();
+    const prefix = 'Exception: Failed to update profile (';
+    final i = s.indexOf(prefix);
+    if (i == -1) {
+      return s.replaceFirst('Exception: ', '');
+    }
+    final rest = s.substring(i + prefix.length);
+    final colon = rest.indexOf('): ');
+    if (colon == -1) {
+      return s;
+    }
+    final body = rest.substring(colon + 3);
+    try {
+      final map = jsonDecode(body) as Map<String, dynamic>?;
+      if (map == null) {
+        return body;
+      }
+      final msg = map['message'];
+      if (msg is List) {
+        return msg.join('\n');
+      }
+      if (msg != null) {
+        return msg.toString();
+      }
+    } catch (_) {}
+    return body;
+  }
+
+  Future<void> _save() async {
+    if (_saving) {
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final nameTrim = nameController.text.trim();
+      final emailTrim = emailController.text.trim();
+      await ProfileService.updateProfile(
+        widget.userId,
+        name: nameTrim.isEmpty ? null : nameTrim,
+        email: emailTrim.isEmpty ? null : emailTrim,
+      );
+      if (!mounted) {
+        return;
+      }
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_messageFromException(e))),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 
@@ -180,9 +256,7 @@ class _EditPersonalInfoState extends State<EditPersonalInfo> {
               ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
+                onPressed: _saving ? null : _save,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF018A08),
                   elevation: 0,
@@ -196,12 +270,22 @@ class _EditPersonalInfoState extends State<EditPersonalInfo> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    SizedBox(width: 4),
-                    Text(
-                      "تایید و ذخیره",
+                    if (_saving) ...[
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    const Text(
+                      'تایید و ذخیره',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 14,

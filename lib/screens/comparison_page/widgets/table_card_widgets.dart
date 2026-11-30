@@ -13,39 +13,51 @@ Widget buildTableCard({
       border: Border.all(color: Colors.grey[350]!, width: 0.8),
     ),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          decoration: BoxDecoration(
-          color: Color(0xFFF9FAFB),
-          borderRadius: BorderRadius.circular(16.0),
-        ),
+          decoration: const BoxDecoration(
+            color: Color(0xFFF9FAFB),
+            borderRadius: BorderRadius.all(Radius.circular(16.0)),
+          ),
           child: Padding(
-            padding: const EdgeInsets.only(top: 20.0, bottom: 8.0, right: 16.0, left: 16.0),
+            padding: const EdgeInsets.only(
+              top: 20.0,
+              bottom: 8.0,
+              right: 16.0,
+              left: 16.0,
+            ),
             child: Row(
-              textDirection: TextDirection.ltr,
+              textDirection: TextDirection.rtl,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(Icons.info_outline, color: Colors.grey[500], size: 20),
                 Row(
-                  textDirection: TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                   children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                      textAlign: TextAlign.right,
+                    ),
                     if (subTitle != null)
                       Padding(
                         padding: const EdgeInsets.only(right: 4.0),
                         child: Text(
                           subTitle,
-                          style: TextStyle(fontSize: 12, color: Colors.grey[700]),
-                          textAlign: TextAlign.start,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[700],
+                          ),
+                          textAlign: TextAlign.right,
                         ),
                       ),
-                    Text(
-                      title,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
-                      textAlign: TextAlign.start,
-                    ),
                   ],
                 ),
+                Icon(Icons.info_outline, color: Colors.grey[500], size: 20),
               ],
             ),
           ),
@@ -57,13 +69,16 @@ Widget buildTableCard({
   );
 }
 
-Widget buildNutrientDisplayColumn(String nutrientName, String? value, Color dotColor) {
+Widget buildNutrientDisplayColumn(
+  String nutrientName,
+  String? value,
+  Color dotColor,
+) {
   return Container(
     padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 16.0),
     child: Row(
-      textDirection: TextDirection.ltr,
+      textDirection: TextDirection.rtl,
       crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Container(
           width: 10,
@@ -74,22 +89,28 @@ Widget buildNutrientDisplayColumn(String nutrientName, String? value, Color dotC
           ),
         ),
         const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              nutrientName,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.black87),
-              textAlign: TextAlign.start,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              value ?? "-",
-              style: TextStyle(fontSize: 12, color: Colors.grey[700]),
-              textAlign: TextAlign.start,
-            ),
-          ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                nutrientName,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black87,
+                ),
+                textAlign: TextAlign.right,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value ?? '-',
+                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                textAlign: TextAlign.right,
+              ),
+            ],
+          ),
         ),
       ],
     ),
@@ -104,8 +125,8 @@ Widget buildNutrientRow({
   required Color p1DotColor,
   required Color p2DotColor,
 }) {
-  String? p1Value = p1Data?[nutrientKeyBase]?.toString();
-  String? p2Value = p2Data?[nutrientKeyBase]?.toString();
+  final p1Value = p1Data?[nutrientKeyBase]?.toString();
+  final p2Value = p2Data?[nutrientKeyBase]?.toString();
 
   return Column(
     children: [
@@ -114,9 +135,17 @@ Widget buildNutrientRow({
           textDirection: TextDirection.rtl,
           children: [
             Expanded(
-              child: buildNutrientDisplayColumn(displayName, p1Value, p1DotColor),
+              child: buildNutrientDisplayColumn(
+                displayName,
+                p1Value,
+                p1DotColor,
+              ),
             ),
-            VerticalDivider(width: 1.0, thickness: 0.5, color: Colors.grey[300]),
+            VerticalDivider(
+              width: 1.0,
+              thickness: 0.5,
+              color: Colors.grey[300],
+            ),
             Expanded(
               child: buildNutrientDisplayColumn(
                 displayName,
@@ -132,11 +161,19 @@ Widget buildNutrientRow({
 }
 
 List<Widget> buildRowsWithDividers(List<Widget Function()> rowBuilders) {
-  List<Widget> widgets = [];
-  for (int i = 0; i < rowBuilders.length; i++) {
+  final widgets = <Widget>[];
+  for (var i = 0; i < rowBuilders.length; i++) {
     widgets.add(rowBuilders[i]());
     if (i < rowBuilders.length - 1) {
-      widgets.add(Divider(height: 1, thickness: 0.5, color: Colors.grey[200], indent: 16, endIndent: 16));
+      widgets.add(
+        Divider(
+          height: 1,
+          thickness: 0.5,
+          color: Colors.grey[200],
+          indent: 16,
+          endIndent: 16,
+        ),
+      );
     }
   }
   return widgets;

@@ -1,12 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:main_app/screens/home_page/view/home_page.dart';
 import 'package:main_app/screens/product_page/rate_and_review_modal.dart';
 import '../../widgets/one_attribute_list.dart';
 import '../../widgets/one_attribute_list_item.dart';
 import '../comparison_page/comparison_page.dart';
 import 'conditional_marquee.dart';
+import 'custom_indicator_bottom_sheet.dart';
+import 'product_detail_service.dart';
 import 'radial_chart_widget.dart';
 
 String toPersianNumber(String number) {
@@ -24,6 +25,12 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
   final String productBrand;
   final String productName;
   final String productCluster;
+  final String? pictureNew;
+  final String? pictureOld;
+  final String? barcode;
+  final ProductHeaderNumbersDto? headerNumbers;
+  final String physicalType;
+  final void Function(double newAverage, int newCount)? onReviewSubmitted;
 
   ProductHeaderDelegate({
     required this.productBrand,
@@ -31,21 +38,48 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.productCluster,
     required this.productRate,
     required this.rateCount,
+    this.pictureNew,
+    this.pictureOld,
+    this.barcode,
+    this.headerNumbers,
+    this.physicalType = 'solid',
+    this.onReviewSubmitted,
   });
 
   final ValueNotifier<bool> _allQuestionsRatedNotifier = ValueNotifier(false);
   final GlobalKey<RateAndReviewModalState> _rateAndReviewModalKey = GlobalKey<RateAndReviewModalState>();
   final ValueNotifier<double?> _userAverageRatingNotifier = ValueNotifier(null);
+  final ValueNotifier<bool> _isSubmitting = ValueNotifier(false);
 
-  final List<OneAttributeList> product = [
-    OneAttributeList(
-      imagePath: 'assets/milk.png',
-      name: 'نام محصول در حالت خیلی طولانی ...',
-      indicator: 'قند',
-      weight: '145 گرم',
-      value: '5555 گرم',
-    ),
-  ];
+  List<OneAttributeList> _reviewProductItems() {
+    final newUrl = pictureNew?.trim();
+    final oldUrl = pictureOld?.trim();
+    final imageUrl = _isUsableRemoteImageUrl(newUrl)
+        ? newUrl
+        : (_isUsableRemoteImageUrl(oldUrl) ? oldUrl : null);
+
+    final calorie = headerNumbers?.calorie;
+    final calorieText = calorie == null
+        ? '—'
+        : toPersianNumber(
+            calorie % 1 == 0
+                ? calorie.toInt().toString()
+                : calorie.toStringAsFixed(calorie < 10 ? 1 : 0),
+          );
+    final unitLabel = physicalType == 'liquid' ? 'میلی‌لیتر' : 'گرم';
+
+    return [
+      OneAttributeList(
+        barcode: barcode,
+        imagePath: 'assets/milk.png',
+        imageUrl: imageUrl,
+        name: productName,
+        indicator: 'کالری',
+        value: calorieText,
+        weight: '${toPersianNumber('100')} $unitLabel',
+      ),
+    ];
+  }
 
   Color _getRatingColor(double rate) {
     if (rate < 2) return const Color(0xFFF2506E);
@@ -91,6 +125,38 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
     );
   }
 
+  bool _isUsableRemoteImageUrl(String? url) {
+    if (url == null || url.isEmpty) return false;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return false;
+    if (!(uri.scheme == 'http' || uri.scheme == 'https')) return false;
+    final host = uri.host.toLowerCase();
+    if (host.isEmpty || host == 'localhost' || host == '127.0.0.1') {
+      return false;
+    }
+    if (host.startsWith('10.') ||
+        host.startsWith('192.168.') ||
+        host.startsWith('172.16.') ||
+        host.startsWith('172.17.') ||
+        host.startsWith('172.18.') ||
+        host.startsWith('172.19.') ||
+        host.startsWith('172.20.') ||
+        host.startsWith('172.21.') ||
+        host.startsWith('172.22.') ||
+        host.startsWith('172.23.') ||
+        host.startsWith('172.24.') ||
+        host.startsWith('172.25.') ||
+        host.startsWith('172.26.') ||
+        host.startsWith('172.27.') ||
+        host.startsWith('172.28.') ||
+        host.startsWith('172.29.') ||
+        host.startsWith('172.30.') ||
+        host.startsWith('172.31.')) {
+      return false;
+    }
+    return true;
+  }
+
   Widget _buildExpandedLayout(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: MediaQuery.of(context).size.width * 0.0615),
@@ -117,15 +183,7 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
             child: SvgPicture.asset('assets/icons/arrow-right.svg', width: 20, height: 20),
           ),
           const SizedBox(width: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.asset(
-              'assets/biscuit.jpg',
-              width: 40,
-              height: 40,
-              fit: BoxFit.cover,
-            ),
-          ),
+          _buildProductImage(40, 40),
           const Spacer(),
           Expanded(
             flex: 8,
@@ -150,14 +208,31 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
           ),
           const Spacer(),
           InkWell(
-            onTap: () {},
+            onTap: () {
+              showModalBottomSheet(
+                context: context,
+                builder: (_) => const CustomIndicatorBottomSheet(
+                  title: 'راهنمای شاخص‌های سلامتی',
+                  description:
+                      'در صفحه محصول، شاخص‌های تغذیه‌ای (کالری، قند، چربی، نمک و اسید چرب ترانس) بر اساس استاندارد سازمان غذا و دارو (IFDA) ارزیابی می‌شوند.\n\n'
+                      'برای دیدن توضیحات هر شاخص، روی آیکون ℹ کنار آن بزنید.',
+                  minValue: 0,
+                  maxValue: 100,
+                  initialValue: 50,
+                ),
+              );
+            },
             child: SvgPicture.asset('assets/icons/info-circle.svg', width: 18, height: 18),
           ),
           const SizedBox(width: 16),
           InkWell(
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const ComparisonScreen()),
+              MaterialPageRoute(
+                builder: (context) => ComparisonScreen(
+                  initialBarcode1: barcode,
+                ),
+              ),
             ),
             child: SvgPicture.asset('assets/icons/compare2.svg', width: 18, height: 18),
           ),
@@ -172,10 +247,30 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         _buildActionButton(context, 'مقایسه', 'assets/icons/compare2.svg', () {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => const ComparisonScreen()));
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ComparisonScreen(
+                initialBarcode1: barcode,
+              ),
+            ),
+          );
         }),
         const SizedBox(width: 24),
-        _buildActionButton(context, 'راهنما', 'assets/icons/info-circle.svg', () {}),
+        _buildActionButton(context, 'راهنما', 'assets/icons/info-circle.svg', () {
+          showModalBottomSheet(
+            context: context,
+            builder: (_) => const CustomIndicatorBottomSheet(
+              title: 'راهنمای شاخص‌های سلامتی',
+              description:
+                  'در صفحه محصول، شاخص‌های تغذیه‌ای (کالری، قند، چربی، نمک و اسید چرب ترانس) بر اساس استاندارد سازمان غذا و دارو (IFDA) ارزیابی می‌شوند.\n\n'
+                  'برای دیدن توضیحات هر شاخص، روی آیکون ℹ کنار آن بزنید.',
+              minValue: 0,
+              maxValue: 100,
+              initialValue: 50,
+            ),
+          );
+        }),
         const Spacer(),
         InkWell(
           onTap: () => Navigator.pop(context),
@@ -235,20 +330,116 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
           ),
         ),
         const SizedBox(width: 16),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.asset(
-            'assets/biscuit.jpg',
-            width: MediaQuery.of(context).size.width * 0.2,
-            height: MediaQuery.of(context).size.width * 0.2,
-            fit: BoxFit.cover,
-          ),
+        _buildProductImage(
+          MediaQuery.of(context).size.width * 0.2,
+          MediaQuery.of(context).size.width * 0.2,
         ),
       ],
     );
   }
 
+  Widget _buildProductImage(double width, double height) {
+    final newUrl = pictureNew?.trim();
+    final oldUrl = pictureOld?.trim();
+    final hasNew = _isUsableRemoteImageUrl(newUrl);
+    final hasOld = _isUsableRemoteImageUrl(oldUrl);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: width,
+        height: height,
+        color: const Color(0xFFF2F4F7),
+        child: hasNew
+            ? Image.network(
+                newUrl!,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return _buildMissingImagePlaceholder(width, height);
+                },
+                errorBuilder: (_, __, ___) {
+                  if (hasOld) {
+                    return Image.network(
+                      oldUrl!,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return _buildMissingImagePlaceholder(width, height);
+                      },
+                      errorBuilder: (_, __, ___) =>
+                          _buildMissingImagePlaceholder(width, height),
+                    );
+                  }
+                  return _buildMissingImagePlaceholder(width, height);
+                },
+              )
+            : hasOld
+                ? Image.network(
+                    oldUrl!,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return _buildMissingImagePlaceholder(width, height);
+                    },
+                    errorBuilder: (_, __, ___) =>
+                        _buildMissingImagePlaceholder(width, height),
+                  )
+                : _buildMissingImagePlaceholder(width, height),
+      ),
+    );
+  }
+
+  Widget _buildMissingImagePlaceholder(double width, double height) {
+    final iconSize = (width < height ? width : height) * 0.52;
+    final badgeSize = iconSize * 0.42;
+
+    return Container(
+      color: const Color(0xFFEAF7EE),
+      alignment: Alignment.center,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            Icons.local_grocery_store_rounded,
+            color: const Color(0xFF53A86E),
+            size: iconSize,
+          ),
+          Positioned(
+            top: 6,
+            right: 6,
+            child: Icon(
+              Icons.hide_image_rounded,
+              color: const Color(0xCC36543F),
+              size: badgeSize,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildRatingDisplay(BuildContext context) {
+    if (productRate <= 0 || rateCount <= 0) {
+      return Row(
+        textDirection: TextDirection.rtl,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            'assets/icons/star.svg',
+            width: 16,
+            height: 16,
+            colorFilter: const ColorFilter.mode(
+                Color(0xFFB0BEC5), BlendMode.srcIn),
+          ),
+          const SizedBox(width: 4),
+          const Text(
+            'بدون امتیاز',
+            style: TextStyle(color: Color(0xFF9AA3AE), fontSize: 13),
+          ),
+        ],
+      );
+    }
     final color = _getRatingColor(productRate);
     return Row(
       textDirection: TextDirection.rtl,
@@ -316,18 +507,72 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 
   Widget _buildBottomRow() {
-    return const Row(
+    final isLiquid = physicalType == 'liquid';
+    final saltMax = isLiquid ? 0.75 : 1.5;
+    final sugarMax = isLiquid ? 11.25 : 22.5;
+    final transMax = 2.0;
+    final fatMax = isLiquid ? 8.75 : 17.5;
+    const calorieMax = 500.0;
+
+    final numbers = headerNumbers;
+    final salt = numbers?.salt;
+    final sugar = numbers?.sugar;
+    final transFat = numbers?.transFat;
+    final totalFat = numbers?.totalFat;
+    final calorie = numbers?.calorie;
+
+    return Row(
       textDirection: TextDirection.ltr,
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        RadialChartWidget(label: 'نمک', value: 100, color: Color(0xFF4BB4D8)),
-        RadialChartWidget(label: 'قند', value: 70, color: Color(0xFFF2506E)),
-        RadialChartWidget(label: 'اسید چرب', value: 55, color: Color(0xFF8348F9)),
-        RadialChartWidget(label: 'چربی', value: 40, color: Color(0xFFF5AE32)),
-        RadialChartWidget(label: 'کالری', value: 20, color: Colors.black),
+        RadialChartWidget(
+          label: 'نمک',
+          centerText: _formatHeaderAmount(salt, unit: 'g'),
+          fillPercent: _fillPercent(salt, saltMax),
+          color: const Color(0xFF4BB4D8),
+        ),
+        RadialChartWidget(
+          label: 'قند',
+          centerText: _formatHeaderAmount(sugar, unit: 'g'),
+          fillPercent: _fillPercent(sugar, sugarMax),
+          color: const Color(0xFFF2506E),
+        ),
+        RadialChartWidget(
+          label: 'اسید چرب',
+          centerText: _formatHeaderAmount(transFat, unit: 'g'),
+          fillPercent: _fillPercent(transFat, transMax),
+          color: const Color(0xFF8348F9),
+        ),
+        RadialChartWidget(
+          label: 'چربی',
+          centerText: _formatHeaderAmount(totalFat, unit: 'g'),
+          fillPercent: _fillPercent(totalFat, fatMax),
+          color: const Color(0xFFF5AE32),
+        ),
+        RadialChartWidget(
+          label: 'کالری',
+          centerText: _formatHeaderAmount(calorie),
+          fillPercent: _fillPercent(calorie, calorieMax),
+          color: Colors.black,
+        ),
       ],
     );
+  }
+
+  String _formatHeaderAmount(double? value, {String? unit}) {
+    if (value == null) return '—';
+    final text = value % 1 == 0
+        ? value.toInt().toString()
+        : value.toStringAsFixed(value < 10 ? 1 : 0);
+    final localized = toPersianNumber(text);
+    if (unit == null) return localized;
+    return '$localized$unit';
+  }
+
+  double _fillPercent(double? value, double max) {
+    if (value == null || max <= 0) return 0;
+    return (value / max) * 100;
   }
 
   void _showRatingModal(BuildContext context) {
@@ -378,11 +623,20 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Column(
                         children: [
-                          ListView.builder(
-                            physics: const NeverScrollableScrollPhysics(),
-                            shrinkWrap: true,
-                            itemCount: product.length,
-                            itemBuilder: (context, index) => OneAttributeListItem(product: product[index]),
+                          Builder(
+                            builder: (context) {
+                              final reviewProduct = _reviewProductItems();
+                              return ListView.builder(
+                                physics: const NeverScrollableScrollPhysics(),
+                                shrinkWrap: true,
+                                itemCount: reviewProduct.length,
+                                itemBuilder: (context, index) =>
+                                    OneAttributeListItem(
+                                  product: reviewProduct[index],
+                                  enableTap: false,
+                                ),
+                              );
+                            },
                           ),
                           const SizedBox(height: 24),
                           const Text(
@@ -420,24 +674,82 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
       child: ValueListenableBuilder<bool>(
         valueListenable: _allQuestionsRatedNotifier,
         builder: (context, allRated, child) {
-          return ElevatedButton(
-            onPressed: () {
-              if (allRated) {
-                _userAverageRatingNotifier.value = 4.0;
-                Navigator.of(context).pop();
-                _showSuccessSnackBar(context, 'امتیاز شما با موفقیت ثبت شد.');
-              } else {
-                _rateAndReviewModalKey.currentState?.highlightUnratedQuestions();
-                _showErrorSnackBar(context, 'لطفا امتیاز به تمام موارد را مشخص کنید.');
-              }
+          return ValueListenableBuilder<bool>(
+            valueListenable: _isSubmitting,
+            builder: (context, submitting, child) {
+              return ElevatedButton(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        if (!allRated) {
+                          _rateAndReviewModalKey.currentState
+                              ?.highlightUnratedQuestions();
+                          _showErrorSnackBar(
+                              context, 'لطفا امتیاز به تمام موارد را مشخص کنید.');
+                          return;
+                        }
+                        final submission = _rateAndReviewModalKey.currentState
+                            ?.getSubmission();
+                        if (submission == null || barcode == null) {
+                          _showErrorSnackBar(
+                              context, 'خطا در دریافت اطلاعات امتیاز.');
+                          return;
+                        }
+                        _isSubmitting.value = true;
+                        try {
+                          final summary =
+                              await ProductDetailService.submitReview(
+                            barcode: barcode!,
+                            packaging: submission.packaging,
+                            valueForPrice: submission.valueForPrice,
+                            taste: submission.taste,
+                            printQuality: submission.printQuality,
+                            comment: submission.comment,
+                          );
+                          final userAvg =
+                              (submission.packaging +
+                                      submission.valueForPrice +
+                                      submission.taste +
+                                      submission.printQuality) /
+                              4.0;
+                          _userAverageRatingNotifier.value = userAvg;
+                          onReviewSubmitted
+                              ?.call(summary.averageRating, summary.reviewCount);
+                          Navigator.of(context).pop();
+                          _showSuccessSnackBar(
+                              context, 'امتیاز شما با موفقیت ثبت شد.');
+                        } catch (e) {
+                          _showErrorSnackBar(context,
+                              'خطا در ثبت امتیاز. لطفاً دوباره تلاش کنید.');
+                        } finally {
+                          _isSubmitting.value = false;
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: allRated
+                      ? const Color(0xFF018A08)
+                      : const Color(0xFF018A08).withOpacity(0.7),
+                  elevation: 0,
+                  minimumSize: const Size(double.infinity, 50),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: submitting
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text('تایید و ثبت امتیاز',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600)),
+              );
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: allRated ? const Color(0xFF018A08) : const Color(0xFF018A08).withOpacity(0.7),
-              elevation: 0,
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('تایید و ثبت امتیاز', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
           );
         },
       ),

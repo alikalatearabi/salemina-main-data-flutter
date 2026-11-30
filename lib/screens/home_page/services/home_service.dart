@@ -16,6 +16,12 @@ class HomeService {
     return int.tryParse(value.toString()) ?? fallback;
   }
 
+  double _toDouble(dynamic value, {double fallback = 0}) {
+    if (value == null) return fallback;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString()) ?? fallback;
+  }
+
   int? _extractUserIdFromJwt(String token) {
     try {
       final parts = token.split('.');
@@ -73,6 +79,8 @@ class HomeService {
         (nutrients['fattyAcid'] as Map<String, dynamic>? ?? {});
     final sugar = (nutrients['sugar'] as Map<String, dynamic>? ?? {});
     final salt = (nutrients['salt'] as Map<String, dynamic>? ?? {});
+    final profileStats =
+        (body['profileStats'] as Map<String, dynamic>? ?? {});
 
     return UserData(
       waterConsumed: _toInt(water['consumed']).toDouble(),
@@ -85,22 +93,24 @@ class HomeService {
       ),
       nutrients: NutrientData(
         fat: Nutrient(
-          consumed: _toInt(fat['consumed']),
-          total: _toInt(fat['total'], fallback: 70),
+          consumed: _toDouble(fat['consumed']),
+          total: _toDouble(fat['total'], fallback: 70),
         ),
         fattyAcid: Nutrient(
-          consumed: _toInt(fattyAcid['consumed']),
-          total: _toInt(fattyAcid['total'], fallback: 2),
+          consumed: _toDouble(fattyAcid['consumed']),
+          total: _toDouble(fattyAcid['total'], fallback: 2),
         ),
         sugar: Nutrient(
-          consumed: _toInt(sugar['consumed']),
-          total: _toInt(sugar['total'], fallback: 30),
+          consumed: _toDouble(sugar['consumed']),
+          total: _toDouble(sugar['total'], fallback: 30),
         ),
         salt: Nutrient(
-          consumed: _toInt(salt['consumed']),
-          total: _toInt(salt['total'], fallback: 5),
+          consumed: _toDouble(salt['consumed']),
+          total: _toDouble(salt['total'], fallback: 5),
         ),
       ),
+      userScore: _toInt(profileStats['userScore']),
+      scannedProductsCount: _toInt(profileStats['scannedProducts']),
     );
   }
 

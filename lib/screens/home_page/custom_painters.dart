@@ -44,11 +44,15 @@ class HalfCircleFilledPainter extends CustomPainter {
       radius: size.width / 2,
     );
 
-    final sweepAngle = (3 * pi / 2) * (consumedCalories / totalCalories);
+    final ratio = totalCalories <= 0 ? 0.0 : consumedCalories / totalCalories;
+    final sweepAngle = (3 * pi / 2) * ratio.clamp(0.0, 1.0);
 
     canvas.drawArc(rect, -5 * pi / 4, sweepAngle, false, paint);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant HalfCircleFilledPainter oldDelegate) {
+    return oldDelegate.consumedCalories != consumedCalories ||
+        oldDelegate.totalCalories != totalCalories;
+  }
 }

@@ -2,7 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_svg/svg.dart';
 
 class OneAttributeList {
+  final String? barcode;
   final String imagePath;
+  final String? imageUrl;
   final String name;
   final String indicator;
   final String value;
@@ -11,7 +13,9 @@ class OneAttributeList {
   late Color color;
 
   OneAttributeList({
+    this.barcode,
     required this.imagePath,
+    this.imageUrl,
     required this.name,
     required this.value,
     required this.indicator,

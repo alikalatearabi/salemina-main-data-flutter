@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/buy_subscription/buy_subscription_manager.dart';
+import 'package:main_app/services/subscription_state.dart';
 import 'package:main_app/screens/profile_page/profile_header_widget.dart';
 import 'custom_painters.dart';
 import 'models/user_data_model.dart';
@@ -49,47 +50,29 @@ class HomeHeaderWidget extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    // TODO: The visibility and action of this button should depend on userData.subscriptionType
-                    if (subscriptionType == 'free')
-                      OutlinedButton(
-                        onPressed: () {
-                          showSalminaPurchaseModals(context);
-                        },
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          side: const BorderSide(color: Colors.white),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                    ValueListenableBuilder<String?>(
+                      valueListenable: activePlan,
+                      builder: (_, plan, __) {
+                        final premium = plan != null || subscriptionType != 'free';
+                        return OutlinedButton(
+                          onPressed: () => showSalminaPurchaseModals(context),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            side: const BorderSide(color: Colors.white),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
-                        ),
-                        child: const Text(
-                          'خرید اشتراک',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    if (subscriptionType != 'free')
-                      OutlinedButton(
-                        onPressed: () {
-                          // TODO: Navigate to subscription page
-                        },
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          side: const BorderSide(color: Colors.white),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                          child: Text(
+                            premium ? 'Pro' : 'خرید اشتراک',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600),
                           ),
-                        ),
-                        child: const Text(
-                          'پرمیوم',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),

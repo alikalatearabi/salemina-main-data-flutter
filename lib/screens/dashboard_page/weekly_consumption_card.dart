@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 
 import '../product_page/custom_indicator_bottom_sheet.dart';
+import 'threshold_charts.dart';
 
 class WeeklyConsumptionCard extends StatelessWidget {
   final String title;
@@ -22,7 +23,6 @@ class WeeklyConsumptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    List<String> days = ['جمعه', 'شنبه۵', '۴شنبه', 'شنبه۳', "شنبه۲", 'شنبه۱', 'شنبه'];
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -79,14 +79,18 @@ class WeeklyConsumptionCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           SfCartesianChart(
-            primaryXAxis: CategoryAxis(),
-            primaryYAxis: NumericAxis(isVisible: false),
+            tooltipBehavior: TooltipBehavior(enable: true, header: ''),
+            primaryXAxis: const CategoryAxis(),
+            primaryYAxis: dashboardHiddenNumericAxis(
+              values: primaryValues,
+              thresholds: secondaryValues ?? const [],
+            ),
             series: <CartesianSeries<dynamic, dynamic>>[
               if (isComparisonMode) ...[
                 ColumnSeries<ChartData, String>(
                   dataSource: List.generate(primaryValues.length, (index) {
                     return ChartData(
-                      days[index],
+                      _dayLabel(index),
                       primaryValues[index],
                       Colors.grey.shade400,
                     );
@@ -99,7 +103,7 @@ class WeeklyConsumptionCard extends StatelessWidget {
                 ColumnSeries<ChartData, String>(
                   dataSource: List.generate(secondaryValues?.length ?? 0, (index) {
                     return ChartData(
-                      days[index],
+                      _dayLabel(index),
                       secondaryValues![index],
                       index == highlightedIndex ? Colors.green : Colors.green.shade200,
                     );
@@ -112,10 +116,17 @@ class WeeklyConsumptionCard extends StatelessWidget {
               ] else ...[
                 ColumnSeries<ChartData, String>(
                   dataSource: List.generate(primaryValues.length, (index) {
+                    final threshold = (secondaryValues != null && index < secondaryValues!.length)
+                        ? secondaryValues![index]
+                        : 0.0;
                     return ChartData(
-                      days[index],
+                      _dayLabel(index),
                       primaryValues[index],
-                      index == highlightedIndex ? Colors.green : Colors.green.shade200,
+                      consumptionBarColor(
+                        primaryValues[index],
+                        threshold,
+                        index == highlightedIndex ? Colors.green : Colors.green.shade200,
+                      ),
                     );
                   }),
                   xValueMapper: (ChartData data, _) => data.day,
@@ -123,12 +134,32 @@ class WeeklyConsumptionCard extends StatelessWidget {
                   pointColorMapper: (ChartData data, _) => data.color,
                   borderRadius: BorderRadius.circular(4),
                 ),
-              ]
+              ],
+              if (secondaryValues != null && secondaryValues!.isNotEmpty)
+                dashboardThresholdSeries(
+                  List<DashboardChartPoint>.generate(secondaryValues!.length, (index) {
+                    return DashboardChartPoint(
+                      _dayLabel(index),
+                      secondaryValues![index],
+                      dashboardThresholdColor,
+                    );
+                  }),
+                ),
             ],
           ),
+          if (secondaryValues != null && secondaryValues!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            dashboardThresholdLegend(),
+          ],
         ],
       ),
     );
+  }
+
+  String _dayLabel(int index) {
+    const days = ['جمعه', 'پنج‌شنبه', 'چهارشنبه', 'سه‌شنبه', 'دوشنبه', 'یکشنبه', 'شنبه'];
+    if (index >= 0 && index < days.length) return days[index];
+    return '${index + 1}';
   }
 }
 

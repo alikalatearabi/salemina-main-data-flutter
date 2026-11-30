@@ -3,32 +3,37 @@ import 'package:syncfusion_flutter_charts/charts.dart';
 
 class RadialChartWidget extends StatelessWidget {
   final String label;
-  final double value;
+  final String centerText;
+  final double fillPercent;
   final Color color;
 
   const RadialChartWidget({
     super.key,
     required this.label,
-    required this.value,
+    required this.centerText,
+    required this.fillPercent,
     required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
+    final clampedFill = fillPercent.clamp(0, 100).toDouble();
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: MediaQuery.of(context).size.width*0.17,
-          height: MediaQuery.of(context).size.height*0.1,
+          width: MediaQuery.of(context).size.width * 0.17,
+          height: MediaQuery.of(context).size.height * 0.1,
           child: SfCircularChart(
             margin: EdgeInsets.zero,
             annotations: <CircularChartAnnotation>[
               CircularChartAnnotation(
                 widget: Text(
-                  '${value.toInt()}g',
+                  centerText,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -36,7 +41,7 @@ class RadialChartWidget extends StatelessWidget {
             ],
             series: <CircularSeries>[
               RadialBarSeries<ChartData, String>(
-                dataSource: [ChartData(label, value, color)],
+                dataSource: [ChartData(label, clampedFill, color)],
                 xValueMapper: (ChartData data, _) => data.label,
                 yValueMapper: (ChartData data, _) => data.value,
                 maximumValue: 100,

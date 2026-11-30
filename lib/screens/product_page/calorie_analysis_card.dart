@@ -2,12 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:main_app/screens/home_page/utils.dart';
 
+import 'custom_indicator_bottom_sheet.dart';
 import 'food_item_data.dart';
+import 'indicator_help_data.dart';
 
 class CalorieAnalysisCard extends StatelessWidget {
   final List<FoodItemData> foodItems;
 
   const CalorieAnalysisCard({Key? key, required this.foodItems}) : super(key: key);
+
+  void _openHelp(BuildContext context, IndicatorHelp help) {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => CustomIndicatorBottomSheet(
+        title: help.title,
+        description: help.description,
+        minValue: 0,
+        maxValue: 100,
+        initialValue: 50,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +44,19 @@ class CalorieAnalysisCard extends StatelessWidget {
               ),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+              textDirection: TextDirection.rtl,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                InkWell(
+                  onTap: () => _openHelp(
+                      context,
+                      IndicatorHelpData.forSection(
+                          IndicatorSection.calorieAnalysis)),
+                  child: const Icon(Icons.info_outline,
+                      color: Color(0xFF464E59), size: 18),
+                ),
                 Row(
+                  textDirection: TextDirection.rtl,
                   children: [
                     SvgPicture.asset(
                       'assets/icons/fire.svg',
@@ -60,7 +85,8 @@ class CalorieAnalysisCard extends StatelessWidget {
             // Convert value to Persian
             String valueStr = '${item.value} ${item.unit}';
             try {
-              valueStr = '${toPersianNumber(item.value.toString())} ${item.unit}';
+              final numText = toPersianNumber(item.value.toString());
+              valueStr = item.unit == '%' ? '٪$numText' : '$numText ${item.unit}';
             } catch (e) {
               // Keep original value in case of error
             }
@@ -70,6 +96,7 @@ class CalorieAnalysisCard extends StatelessWidget {
               child: Column(
                 children: [
                   _buildInfoRow(
+                    context: context,
                     label: item.label,
                     value: valueStr,
                     status: item.status,
@@ -91,6 +118,7 @@ class CalorieAnalysisCard extends StatelessWidget {
   }
 
   Widget _buildInfoRow({
+    required BuildContext context,
     required String label,
     required String value,
     required String status,
@@ -101,47 +129,44 @@ class CalorieAnalysisCard extends StatelessWidget {
     return Row(
       textDirection: TextDirection.rtl,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
           textDirection: TextDirection.rtl,
           children: [
             icon,
             const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
               textDirection: TextDirection.rtl,
               children: [
                 Text(
                   label,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF232A34), fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF232A34),
+                    fontWeight: FontWeight.bold,
+                  ),
                   textDirection: TextDirection.rtl,
                 ),
-                Text(
-                  value,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF657381)),
-                  textDirection: TextDirection.rtl,
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () => _openHelp(
+                      context, IndicatorHelpData.forLabel(label)),
+                  child: const Icon(Icons.info_outline,
+                      size: 14, color: Color(0xFF9CA3AF)),
                 ),
               ],
             ),
           ],
         ),
-        if (status.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusBgColor,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(
-                fontSize: 12,
-                color: statusTextColor,
-                fontWeight: FontWeight.bold,
-              ),
-              textDirection: TextDirection.rtl,
-            ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Color(0xFF657381),
           ),
+          textDirection: TextDirection.rtl,
+        ),
       ],
     );
   }

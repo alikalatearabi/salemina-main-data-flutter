@@ -4,11 +4,25 @@ import 'package:main_app/screens/home_page/utils.dart';
 import 'package:main_app/screens/product_page/custom_indicator_bottom_sheet.dart';
 
 import 'food_item_data.dart';
+import 'indicator_help_data.dart';
 
 class NegativeAttributesCard extends StatelessWidget {
   final List<FoodItemData> foodItems;
 
   const NegativeAttributesCard({Key? key, required this.foodItems}) : super(key: key);
+
+  void _openHelp(BuildContext context, IndicatorHelp help) {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => CustomIndicatorBottomSheet(
+        title: help.title,
+        description: help.description,
+        minValue: 0,
+        maxValue: 100,
+        initialValue: 50,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,21 +48,13 @@ class NegativeAttributesCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 InkWell(
-                    onTap: (){
-                      showModalBottomSheet(
-                        context: context,
-                        builder: (BuildContext context) {
-                          return const CustomIndicatorBottomSheet(
-                            title: 'اطلاعات شاخص',
-                            description: 'توضیحات تکمیلی درباره شاخص های تغذیه‌ای',
-                            minValue: 0,
-                            maxValue: 100,
-                            initialValue: 50,
-                          );
-                        },
-                      );
-                    },
-                    child: Icon(Icons.info_outline, color: Color(0xFF464E59), size: 18)
+                    onTap: () => _openHelp(
+                          context,
+                          IndicatorHelpData.forSection(
+                              IndicatorSection.negativeAttributes),
+                        ),
+                    child: const Icon(Icons.info_outline,
+                        color: Color(0xFF464E59), size: 18)
                 ),
                 Row(
                   textDirection: TextDirection.ltr,
@@ -90,6 +96,7 @@ class NegativeAttributesCard extends StatelessWidget {
               child: Column(
                 children: [
                   _buildInfoRow(
+                    context: context,
                     label: item.label,
                     value: valueStr,
                     status: item.status,
@@ -111,6 +118,7 @@ class NegativeAttributesCard extends StatelessWidget {
   }
 
   Widget _buildInfoRow({
+    required BuildContext context,
     required String label,
     required String value,
     required String status,
@@ -131,10 +139,22 @@ class NegativeAttributesCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               textDirection: TextDirection.rtl,
               children: [
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF232A34), fontWeight: FontWeight.bold),
+                Row(
                   textDirection: TextDirection.rtl,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF232A34), fontWeight: FontWeight.bold),
+                      textDirection: TextDirection.rtl,
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: () => _openHelp(
+                          context, IndicatorHelpData.forLabel(label)),
+                      child: const Icon(Icons.info_outline,
+                          size: 14, color: Color(0xFF9CA3AF)),
+                    ),
+                  ],
                 ),
                 Text(
                   value,

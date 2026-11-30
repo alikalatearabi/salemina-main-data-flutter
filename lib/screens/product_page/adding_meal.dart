@@ -1,9 +1,16 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:main_app/services/auth_storage.dart';
+import 'package:main_app/screens/home_page/services/home_service.dart';
+import 'package:main_app/screens/home_page/services/home_refresh_notifier.dart';
+
+import 'product_detail_service.dart';
 
 class AddingMeal extends StatefulWidget {
-  const AddingMeal({Key? key}) : super(key: key);
+  final int? productId;
+
+  const AddingMeal({Key? key, required this.productId}) : super(key: key);
 
   @override
   State<AddingMeal> createState() => _AddingMealState();
@@ -11,17 +18,107 @@ class AddingMeal extends StatefulWidget {
 
 class _AddingMealState extends State<AddingMeal> {
   final _formKey = GlobalKey<FormState>();
-  String _consumption = '';
+  final _consumptionController = TextEditingController();
   String _selectedUnit = 'قاشق غذاخوری';
   bool _expanded = false;
+  bool _submitting = false;
+  bool _isLoadingStatus = false;
 
-  final List<_Metric> _metrics = [
+  List<_Metric> _metrics = [
     _Metric(name: 'کالری', current: 845, diff: 42, goal: 2000, barColor: Color(0xFF464E59)),
     _Metric(name: 'چربی', current: 55, diff: 0.8, goal: 70, barColor: Color(0xFFF5AE32)),
     _Metric(name: 'اسیدهای چرب ترانس', current: 0.8, diff: 0.1, goal: 2, barColor: Color(0xFF8348F9)),
     _Metric(name: 'قند', current: 7, diff: 0.7, goal: 30, barColor: Color(0xFFF2506E)),
     _Metric(name: 'نمک', current: 0.8, diff: 0.2, goal: 5, barColor: Color(0xFF4BB4D7)),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTodayConsumptionStatus();
+  }
+
+  @override
+  void dispose() {
+    _consumptionController.dispose();
+    super.dispose();
+  }
+
+  double? _parseAmount(String raw) {
+    var value = raw.trim();
+    if (value.isEmpty) return null;
+
+    const persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+    const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    for (var i = 0; i < 10; i++) {
+      value = value.replaceAll(persian[i], '$i').replaceAll(arabic[i], '$i');
+    }
+    value = value.replaceAll('٫', '.').replaceAll(',', '.');
+    return double.tryParse(value);
+  }
+
+  Future<void> _loadTodayConsumptionStatus() async {
+    setState(() => _isLoadingStatus = true);
+    try {
+      final userData = await HomeService().getHomePageData();
+      if (!mounted) return;
+      setState(() {
+        _metrics = [
+          _Metric(
+            name: 'کالری',
+            current: userData.calories.consumed.toDouble(),
+            diff: 0,
+            goal: userData.calories.total > 0
+                ? userData.calories.total.toDouble()
+                : 2000,
+            barColor: const Color(0xFF464E59),
+          ),
+          _Metric(
+            name: 'چربی',
+            current: userData.nutrients.fat.consumed.toDouble(),
+            diff: 0,
+            goal: userData.nutrients.fat.total > 0
+                ? userData.nutrients.fat.total.toDouble()
+                : 70,
+            barColor: const Color(0xFFF5AE32),
+          ),
+          _Metric(
+            name: 'اسیدهای چرب ترانس',
+            current: userData.nutrients.fattyAcid.consumed.toDouble(),
+            diff: 0,
+            goal: userData.nutrients.fattyAcid.total > 0
+                ? userData.nutrients.fattyAcid.total.toDouble()
+                : 2,
+            barColor: const Color(0xFF8348F9),
+          ),
+          _Metric(
+            name: 'قند',
+            current: userData.nutrients.sugar.consumed.toDouble(),
+            diff: 0,
+            goal: userData.nutrients.sugar.total > 0
+                ? userData.nutrients.sugar.total.toDouble()
+                : 30,
+            barColor: const Color(0xFFF2506E),
+          ),
+          _Metric(
+            name: 'نمک',
+            current: userData.nutrients.salt.consumed.toDouble(),
+            diff: 0,
+            goal: userData.nutrients.salt.total > 0
+                ? userData.nutrients.salt.total.toDouble()
+                : 5,
+            barColor: const Color(0xFF4BB4D7),
+          ),
+        ];
+      });
+    } catch (_) {
+      // Keep fallback static metrics when home API is unavailable.
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingStatus = false);
+      }
+    }
+  }
 
   Widget _buildThreeSegmentBar(_Metric m) {
     return ClipRRect(
@@ -77,16 +174,28 @@ class _AddingMealState extends State<AddingMeal> {
                     ),
                   ),
                   const SizedBox(height: 30),
+                  Row(
+                    textDirection: TextDirection.rtl,
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        tooltip: 'بستن',
+                        icon: const Icon(Icons.close, color: Color(0xFF232A34)),
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'افزودن به لیست مصرف',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
                   Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'افزودن به لیست مصرف',
-                          textAlign: TextAlign.right,
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
                         const SizedBox(height: 20),
                         Text(
                           'لطفا میزان مصرف خود را وارد کنید.',
@@ -96,9 +205,12 @@ class _AddingMealState extends State<AddingMeal> {
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
+                          controller: _consumptionController,
                           textAlign: TextAlign.right,
                           textDirection: TextDirection.rtl,
-                          keyboardType: TextInputType.number,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: InputDecoration(
                             hintText: 'مثلا: 12 $_selectedUnit',
                             prefixIcon: Container(
@@ -138,8 +250,16 @@ class _AddingMealState extends State<AddingMeal> {
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          onChanged: (val) => setState(() => _consumption = val),
-                          validator: (val) => val == null || val.isEmpty ? 'میزان مصرف خود را وارد کنید' : null,
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'میزان مصرف خود را وارد کنید';
+                            }
+                            final amount = _parseAmount(val);
+                            if (amount == null || amount <= 0) {
+                              return 'میزان مصرف نامعتبر است';
+                            }
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 16),
                         GestureDetector(
@@ -176,7 +296,18 @@ class _AddingMealState extends State<AddingMeal> {
                             ),
                           ),
                         ),
-                        if (_expanded)
+                        if (_expanded && _isLoadingStatus)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20),
+                            child: Center(
+                              child: SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                          ),
+                        if (_expanded && !_isLoadingStatus)
                           ListView.builder(
                             shrinkWrap: true,
                             physics: NeverScrollableScrollPhysics(),
@@ -195,7 +326,9 @@ class _AddingMealState extends State<AddingMeal> {
                                       children: [
                                         Text(m.name, style: const TextStyle(fontSize: 13)),
                                         Text(
-                                          '${m.current.toStringAsFixed(1)}  +${m.diff.toStringAsFixed(1)}',
+                                          m.diff > 0
+                                              ? '${m.current.toStringAsFixed(1)}  +${m.diff.toStringAsFixed(1)}'
+                                              : m.current.toStringAsFixed(1),
                                           style: const TextStyle(fontSize: 13),
                                         ),
                                       ],
@@ -220,58 +353,7 @@ class _AddingMealState extends State<AddingMeal> {
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () {
-                      if (_formKey.currentState?.validate() == true) {
-                        final messenger = ScaffoldMessenger.of(context);
-                        Navigator.of(context).pop();
-                        messenger.showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            duration: const Duration(seconds: 2),
-                            content: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8.0),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  GestureDetector(
-                                    onTap: () {
-                                      messenger.hideCurrentSnackBar();
-                                    },
-                                    child: Icon(Icons.close, size: 20, color: Color(0xFF647482)),
-                                  ),
-                                  const Flexible(
-                                    child: Text(
-                                      'میزان مصرف با موفقیت ثبت شد.',
-                                      textDirection: TextDirection.rtl,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Container(
-                                    height: 40,
-                                    width: 40,
-                                    decoration: BoxDecoration(
-                                      color: Color(0xFF284740),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Center(
-                                      child: SvgPicture.asset(
-                                        'assets/icons/ic_check.svg',
-                                        width: 24,
-                                        height: 24,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                    },
+                    onPressed: _submitting ? null : _submit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF018A08),
                       elevation: 0,
@@ -282,15 +364,135 @@ class _AddingMealState extends State<AddingMeal> {
                       ),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text(
-                      "تأیید و ذخیره",
-                      style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                    child: Text(
+                      _submitting ? 'در حال ثبت...' : 'تأیید و ذخیره',
+                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      _showErrorSnackBar('لطفا میزان مصرف را به‌درستی وارد کنید.');
+      return;
+    }
+
+    final productId = widget.productId;
+    if (productId == null || productId <= 0) {
+      _showErrorSnackBar('شناسه محصول نامعتبر است.');
+      return;
+    }
+
+    final amount = _parseAmount(_consumptionController.text);
+    if (amount == null || amount <= 0) {
+      _showErrorSnackBar('میزان مصرف نامعتبر است.');
+      return;
+    }
+
+    final userId = await AuthStorage.resolveUserId();
+    if (userId == null) {
+      _showErrorSnackBar('لطفا دوباره وارد حساب شوید.');
+      return;
+    }
+
+    final unitMapped = switch (_selectedUnit) {
+      'قاشق غذاخوری' => 'tbsp',
+      'گرم' => 'g',
+      'میلی‌لیتر' => 'ml',
+      _ => null,
+    };
+
+    setState(() => _submitting = true);
+    try {
+      await ProductDetailService.addConsumedProduct(
+        userId: userId,
+        productId: productId,
+        quantity: 1,
+        servingSize: amount,
+        unit: unitMapped,
+        mealType: 'SNACK',
+      );
+      HomeRefreshNotifier.instance.requestRefresh();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          duration: const Duration(seconds: 2),
+          content: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    messenger.hideCurrentSnackBar();
+                  },
+                  child: const Icon(Icons.close, size: 20, color: Color(0xFF647482)),
+                ),
+                const Flexible(
+                  child: Text(
+                    'میزان مصرف با موفقیت ثبت شد.',
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                Container(
+                  height: 40,
+                  width: 40,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF284740),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Center(
+                    child: SvgPicture.asset(
+                      'assets/icons/ic_check.svg',
+                      width: 24,
+                      height: 24,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final message = e.toString().contains('401')
+          ? 'نشست شما منقضی شده است. لطفا دوباره وارد شوید.'
+          : 'ثبت مصرف ناموفق بود. لطفا دوباره تلاش کنید.';
+      _showErrorSnackBar(message);
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        content: Text(
+          message,
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.center,
         ),
       ),
     );

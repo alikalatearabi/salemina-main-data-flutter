@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:main_app/screens/home_page/view/home_page.dart';
 import 'package:main_app/models/user_data.dart';
 import 'package:main_app/services/water_intake_service.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
+import 'package:main_app/utility/english_to_persian_number.dart';
 
 class WaterIntakePage extends StatefulWidget {
   final int userId;
@@ -34,49 +36,16 @@ class WaterIntakePageState extends State<WaterIntakePage> {
             Padding(
               padding: const EdgeInsets.only(
                 top: 120,
-                left: 25,
-                right: 25,
+                left: 30,
+                right: 30,
                 bottom: 16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5E9),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF018A08),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Text(
-                          "۱۳ از ۱۳",
-                          style: TextStyle(
-                            color: Color(0xFF018A08),
-                            fontSize: 18,
-                            fontWeight: FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, color: Colors.black),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    "میزان آب",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
+                  const SignupOnboardingHeader(
+                    title: "میزان آب",
+                    stepLabel: "۱۲ از ۱۲",
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -122,7 +91,7 @@ class WaterIntakePageState extends State<WaterIntakePage> {
                                     : Colors.transparent,
                               ),
                               child: Text(
-                                "${index + 1} لیوان",
+                                toPersianNumber("${index + 1} لیوان"),
                                 style: TextStyle(
                                   fontSize: isSelected ? 20 : 16,
                                   fontWeight: FontWeight.bold,

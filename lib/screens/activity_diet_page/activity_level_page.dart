@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:main_app/screens/activity_diet_page/disease_page.dart';
 import 'package:main_app/models/user_data.dart';
 import 'package:main_app/services/activity_level_service.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 
 class ActivityLevelPage extends StatefulWidget {
   final int userId;
@@ -65,50 +66,17 @@ class ActivityLevelPageState extends State<ActivityLevelPage> {
             Padding(
               padding: const EdgeInsets.only(
                 top: 80,
-                left: 25,
-                right: 25,
+                left: 30,
+                right: 30,
                 bottom: 16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 40),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5E9),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF018A08),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Text(
-                          "۷ از ۱۲",
-                          style: TextStyle(
-                            color: Color(0xFF018A08),
-                            fontSize: 18,
-                            fontWeight: FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, color: Colors.black),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    "میزان فعالیت",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
+                  const SignupOnboardingHeader(
+                    title: "میزان فعالیت",
+                    stepLabel: "۷ از ۱۲",
                   ),
                   const SizedBox(height: 12),
                   const Text(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:main_app/models/user_data.dart';
 import 'package:main_app/screens/personal_info/gender_page.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 
 class NameInfoPage extends StatefulWidget {
   final int userId;
@@ -85,45 +86,12 @@ class NameInfoPageState extends State<NameInfoPage> {
   }
 
   Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          margin: const EdgeInsets.only(top: 5),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                "نام و نام‌خانوادگی",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: const Color(0xFF018A08),
-              width: 2.0,
-            ),
-          ),
-          child: const Text(
-            "۱ از ۱۲",
-            style: TextStyle(
-              color: Color(0xFF018A08),
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ],
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      child: const SignupOnboardingHeader(
+        title: "نام و نام‌خانوادگی",
+        stepLabel: "۱ از ۱۲",
+      ),
     );
   }
 

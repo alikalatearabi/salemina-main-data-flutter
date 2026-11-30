@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:main_app/models/user_data.dart';
 import 'package:main_app/screens/personal_info/birthday_page.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 
 class GenderPage extends StatefulWidget {
   final int userId;
@@ -186,42 +187,10 @@ class GenderPageState extends State<GenderPage> {
   // Header widget
   Widget _buildHeader() {
     return Container(
-      margin: const EdgeInsets.only(top: 30),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Row(
-            children: [
-              Text(
-                "جنسیت",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: const Color(0xFF018A08),
-                width: 2.0,
-              ),
-            ),
-            child: const Text(
-              "۲ از ۱۲",
-              style: TextStyle(
-                color: Color(0xFF018A08),
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
+      margin: const EdgeInsets.only(top: 10),
+      child: const SignupOnboardingHeader(
+        title: "جنسیت",
+        stepLabel: "۲ از ۱۲",
       ),
     );
   }

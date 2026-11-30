@@ -9,14 +9,21 @@ import 'recent_search_screen.dart';
 
 class ConsumptionDetailsPage extends StatefulWidget {
   final String title;
+  final String unitLabel;
   final List<double> primaryValues;
   final List<double> recommendedValues;
+  // "Salemina effect": simulated consumption if the user had picked the
+  // healthiest alternative in each cluster. When non-empty and comparison
+  // is enabled, this series replaces the recommended-limit series.
+  final List<double> simulatedValues;
 
   const ConsumptionDetailsPage({
     Key? key,
     required this.title,
+    required this.unitLabel,
     required this.primaryValues,
     required this.recommendedValues,
+    this.simulatedValues = const [],
   }) : super(key: key);
 
   @override
@@ -31,21 +38,36 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
   final List<String> categories = ['سالم', 'متوسط', 'ناسالم'];
   final List<String> periods = ['روزانه','هفتگی','ماهانه','سالانه' ];
 
-  // Slices based on the full 365-item lists:
-  List<double> get dailyPrimary =>
-      [widget.primaryValues.last];
-  List<double> get dailyRecommended =>
-      [widget.recommendedValues.last];
+  List<double> _tail(List<double> values, int count) {
+    if (values.isEmpty) return const [0];
+    if (values.length <= count) return values;
+    return values.sublist(values.length - count);
+  }
 
-  List<double> get weeklyPrimary =>
-      widget.primaryValues.sublist(widget.primaryValues.length - 7);
-  List<double> get weeklyRecommended =>
-      widget.recommendedValues.sublist(widget.recommendedValues.length - 7);
+  bool get _hasSimulated => widget.simulatedValues.isNotEmpty;
 
-  List<double> get monthlyPrimary =>
-      widget.primaryValues.sublist(widget.primaryValues.length - 30);
-  List<double> get monthlyRecommended =>
-      widget.recommendedValues.sublist(widget.recommendedValues.length - 30);
+  List<double> get dailyPrimary => _tail(widget.primaryValues, 1);
+  List<double> get dailyRecommended => _tail(widget.recommendedValues, 1);
+  List<double> get dailySimulated =>
+      _hasSimulated ? _tail(widget.simulatedValues, 1) : dailyRecommended;
+
+  List<double> get weeklyPrimary => _tail(widget.primaryValues, 7);
+  List<double> get weeklyRecommended => _tail(widget.recommendedValues, 7);
+  List<double> get weeklySimulated =>
+      _hasSimulated ? _tail(widget.simulatedValues, 7) : weeklyRecommended;
+
+  List<double> get monthlyPrimary => _tail(widget.primaryValues, 30);
+  List<double> get monthlyRecommended => _tail(widget.recommendedValues, 30);
+  List<double> get monthlySimulated =>
+      _hasSimulated ? _tail(widget.simulatedValues, 30) : monthlyRecommended;
+
+  // When comparison is on and simulated data exists, show the simulated
+  // ("with Salemina alternatives") series as the green comparison; otherwise
+  // fall back to the recommended-limit series.
+  List<double> get _effectiveSecondaryYearly =>
+      (isComparisonEnabled && _hasSimulated)
+          ? widget.simulatedValues
+          : widget.recommendedValues;
 
   final List<OneAttributeList> recentProducts = [
     OneAttributeList(
@@ -177,12 +199,12 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
   }
 
   Widget _buildConsumptionCard() {
+    final useSimulated = isComparisonEnabled && _hasSimulated;
     switch (selectedPeriodIndex) {
       case 3: // Yearly
         return YearlyConsumptionChart(
           primaryValues: widget.primaryValues,
-          secondaryValues:
-          isComparisonEnabled ? widget.recommendedValues : null,
+          secondaryValues: _effectiveSecondaryYearly,
           isComparisonMode: isComparisonEnabled,
           title: widget.title,
         );
@@ -190,15 +212,14 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
         return MonthlyConsumptionChart(
           primaryValues: monthlyPrimary,
           secondaryValues:
-          isComparisonEnabled ? monthlyRecommended : null,
+              useSimulated ? monthlySimulated : monthlyRecommended,
           isComparisonMode: isComparisonEnabled,
           title: widget.title,
         );
       case 1: // Weekly
         return WeeklyConsumptionCard(
           primaryValues: weeklyPrimary,
-          secondaryValues:
-          isComparisonEnabled ? weeklyRecommended : null,
+          secondaryValues: useSimulated ? weeklySimulated : weeklyRecommended,
           highlightedIndex: weeklyPrimary.length - 1,
           isComparisonMode: isComparisonEnabled, title: widget.title,
         );
@@ -206,9 +227,11 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
       default:
         return DailyConsumptionCard(
           consumed: dailyPrimary.last,
-          total: dailyPrimary.last + dailyRecommended.last,
-          recommendedConsumption: dailyRecommended.last,
-          isComparisonEnabled: isComparisonEnabled, title: widget.title,
+          recommendedLimit:
+              useSimulated ? dailySimulated.last : dailyRecommended.last,
+          unitLabel: widget.unitLabel,
+          isComparisonEnabled: isComparisonEnabled,
+          title: widget.title,
         );
     }
   }

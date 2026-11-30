@@ -45,30 +45,12 @@ class _DashboardPageState extends State<DashboardPage> {
               color: Colors.grey[100],
               borderRadius: BorderRadius.circular(8),
             ),
-            child: ToggleButtons(
-              borderRadius: BorderRadius.circular(8),
-              isSelected: [
-                _selectedIndex == 0,
-                _selectedIndex == 1,
-                _selectedIndex == 2,
-                _selectedIndex == 3,
-              ],
-              onPressed: (index) {
-                setState(() {
-                  _selectedIndex = index;
-                });
-              },
-              fillColor: Colors.transparent,
-              selectedColor: Colors.black,
-              color: Colors.black,
-              borderColor: Colors.transparent,
-              selectedBorderColor: Colors.transparent,
-              renderBorder: false,
+            child: Row(
               children: [
-                _buildToggleButton('روزانه', _selectedIndex == 0),
-                _buildToggleButton('هفتگی', _selectedIndex == 1),
-                _buildToggleButton('ماهانه', _selectedIndex == 2),
-                _buildToggleButton('سالانه', _selectedIndex == 3),
+                _buildTabButton('روزانه', 0),
+                _buildTabButton('هفتگی', 1),
+                _buildTabButton('ماهانه', 2),
+                _buildTabButton('سالانه', 3),
               ],
             ),
           ),
@@ -99,24 +81,35 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  Widget _buildToggleButton(String text, bool isSelected) {
-    return Container(
-      alignment: Alignment.center,
-      height: MediaQuery.of(context).size.height * 0.04,
-      width: MediaQuery.of(context).size.width * 0.21,
-      decoration: BoxDecoration(
-        color: isSelected ? Colors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: isSelected
-            ? [BoxShadow(color: Colors.grey.shade200, blurRadius: 6, spreadRadius: 1)]
-            : [],
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Colors.black,
+  Widget _buildTabButton(String text, int index) {
+    final isSelected = _selectedIndex == index;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (_selectedIndex == index) return;
+            setState(() {
+              _selectedIndex = index;
+            });
+          },
+          child: Container(
+            alignment: Alignment.center,
+            height: MediaQuery.of(context).size.height * 0.04,
+            decoration: BoxDecoration(
+              color: isSelected ? Colors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: isSelected ? const Color(0xFF232A34) : const Color(0xFF647482),
+              ),
+            ),
+          ),
         ),
       ),
     );

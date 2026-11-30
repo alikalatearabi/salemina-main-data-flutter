@@ -69,7 +69,7 @@ class _ValidProductDisplayState extends State<ValidProductDisplay> {
                   minChildSize: 0.4,
                   maxChildSize: 0.95,
                   builder: (context, scrollController) {
-                    return AddingMeal();
+                    return const AddingMeal(productId: null);
                   },
                 ),
               );

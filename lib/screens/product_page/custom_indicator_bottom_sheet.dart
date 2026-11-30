@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:syncfusion_flutter_sliders/sliders.dart';
 
 class CustomIndicatorBottomSheet extends StatefulWidget {
   final String title;
@@ -24,26 +23,6 @@ class CustomIndicatorBottomSheet extends StatefulWidget {
 }
 
 class _CustomIndicatorBottomSheetState extends State<CustomIndicatorBottomSheet> {
-  late double _currentValue;
-
-  @override
-  void initState() {
-    super.initState();
-    _currentValue = widget.initialValue;
-  }
-
-  Color _getInactiveColor(double value) {
-    if (value >= 0 && value < 25) {
-      return Colors.green[800]!;
-    } else if (value >= 25 && value < 50) {
-      return Colors.green[400]!;
-    } else if (value >= 50 && value < 75) {
-      return Colors.yellow;
-    } else {
-      return Colors.red;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -83,43 +62,20 @@ class _CustomIndicatorBottomSheetState extends State<CustomIndicatorBottomSheet>
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                widget.description,
-                textDirection: TextDirection.rtl,
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 14),
-              ),
-            ],
-          ),
-          const SizedBox(height: 70),
-          Column(
-            children: [
-              SfSlider(
-                shouldAlwaysShowTooltip: true,
-                enableTooltip: true,
-                min: widget.minValue,
-                max: widget.maxValue,
-                value: _currentValue,
-                interval: (widget.maxValue - widget.minValue) / 4,
-                showLabels: false,
-                inactiveColor: _getInactiveColor(_currentValue),
-                onChanged: null,
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("کم"),
-                    Text("متوسط"),
-                    Text("خوب"),
-                    Text("زیاد"),
-                  ],
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 220),
+                child: SingleChildScrollView(
+                  child: Text(
+                    widget.description,
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontSize: 14, height: 1.5),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           ElevatedButton(
             onPressed: () {
               Navigator.of(context).pop();

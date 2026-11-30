@@ -1,77 +1,142 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'category_list_screen.dart'; // فایل صفحه دوم
 
-class ClusterRankingPage extends StatelessWidget {
-  final List<String> recentSearches = [
-    'ماست', 'برنج', 'نوشابه', 'نعنا خشک', 'پفک', 'شیر', 'آویشن'
-  ];
+import 'package:main_app/screens/product_page/product_barcode_scan_flow.dart';
+import 'package:main_app/screens/product_page/product_page.dart';
+import 'package:main_app/screens/search_page/product_search_cluster_chips.dart';
+import 'package:main_app/screens/search_page/product_search_field.dart';
+import 'package:main_app/screens/search_page/product_search_result_row.dart';
+import 'package:main_app/screens/search_page/product_search_service.dart';
+import 'package:main_app/services/auth_session.dart';
 
-  final List<Map<String, dynamic>> categories = [
-    {
-      'title': 'نان ها',
-      'items': 34,
-      'image': 'assets/k2.png',
-      'list': ['نان سنگک', 'نان بربری', 'نان تافتون']
-    },
-    {
-      'title': 'فست فود ها',
-      'items': 55,
-      'image': 'assets/k1.png',
-      'list': ['پیتزا', 'همبرگر', 'هات داگ']
-    },
-    {
-      'title': 'ادویه جات',
-      'items': 41,
-      'image': 'assets/k4.png',
-      'list': ['زردچوبه', 'فلفل سیاه', 'دارچین']
-    },
-    {
-      'title': 'پلو ها',
-      'items': 56,
-      'image': 'assets/k3.png',
-      'list': ['چلوکباب', 'زرشک‌پلو', 'باقالی‌پلو']
-    },
-    {
-      'title': 'حبوبات',
-      'items': 33,
-      'image': 'assets/k5.png',
-      'list': ['لوبیا', 'عدس', 'نخود']
-    },
-    {
-      'title': 'روغن ها',
-      'items': 27,
-      'image': 'assets/k6.png',
-      'list': ['روغن زیتون', 'روغن کنجد', 'روغن آفتابگردان']
-    },
-    {
-      'title': 'چاشنی‌ها',
-      'items': 12,
-      'image': 'assets/k7.png',
-      'list': ['سرکه', 'سس مایونز', 'آبلیمو']
-    },
-    {
-      'title': 'سبزیجات',
-      'items': 18,
-      'image': 'assets/k8.png',
-      'list': ['کاهو', 'گوجه', 'خیار']
-    },
-  ];
+import 'category_list_screen.dart';
+import 'cluster_ranking_service.dart';
+import 'cluster_visual.dart';
+
+class ClusterRankingPage extends StatefulWidget {
+  const ClusterRankingPage({super.key});
+
+  @override
+  State<ClusterRankingPage> createState() => _ClusterRankingPageState();
+}
+
+class _ClusterRankingPageState extends State<ClusterRankingPage> {
+  final TextEditingController _searchController = TextEditingController();
+  late Future<List<ClusterSummary>> _clustersFuture;
+
+  bool _isSearchLoading = false;
+  String? _searchError;
+  List<ProductSearchItem> _searchProducts = [];
+  List<ProductSearchFacet> _searchFacets = [];
+  String _query = '';
+  String? _selectedCluster;
+  int _searchMatchTotal = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _clustersFuture = ClusterRankingService.fetchClusters();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _reloadClusters() {
+    setState(() {
+      _clustersFuture = ClusterRankingService.fetchClusters();
+    });
+  }
+
+  Future<void> _onScanTapped() async {
+    await scanProductBarcodeAndOpenDetails(
+      context,
+      onLoadingChanged: (loading) {
+        if (!mounted) return;
+        setState(() {
+          _isSearchLoading = loading;
+          if (loading) _searchError = null;
+        });
+      },
+    );
+  }
+
+  Future<void> _onSearchChanged(String value) async {
+    final query = value.trim();
+    setState(() {
+      _query = query;
+      _searchError = null;
+      _selectedCluster = null;
+    });
+
+    if (query.isEmpty) {
+      setState(() {
+        _searchProducts = [];
+        _searchFacets = [];
+        _searchMatchTotal = 0;
+        _isSearchLoading = false;
+      });
+      return;
+    }
+
+    await _runSearch(query);
+  }
+
+  Future<void> _runSearch(String query, {String? cluster}) async {
+    setState(() {
+      _isSearchLoading = true;
+      _searchError = null;
+    });
+
+    try {
+      final result = await ProductSearchService.search(
+        query,
+        cluster: cluster,
+      );
+      if (!mounted) return;
+      if (_query != query) return;
+      setState(() {
+        _searchProducts = result.products;
+        _searchFacets = result.facets;
+        _searchMatchTotal = result.matchTotal;
+        _selectedCluster = cluster;
+        _isSearchLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      if (_query != query) return;
+      if (handleSessionExpired(context, e)) return;
+      setState(() {
+        _isSearchLoading = false;
+        _searchProducts = [];
+        _searchFacets = [];
+        _searchMatchTotal = 0;
+        _searchError = e.toString();
+      });
+    }
+  }
+
+  Future<void> _onClusterSelected(String? cluster) async {
+    if (_query.isEmpty) return;
+    setState(() => _selectedCluster = cluster);
+    await _runSearch(_query, cluster: cluster);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF3F5F7),
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: const Color(0xFFF3F5F7),
           elevation: 0,
-          surfaceTintColor: Colors.white,
+          surfaceTintColor: const Color(0xFFF3F5F7),
           title: const Align(
             alignment: Alignment.centerRight,
             child: Text(
-              'جستجو',
+              'رتبه بندی خوشه ها',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
@@ -80,161 +145,170 @@ class ClusterRankingPage extends StatelessWidget {
             ),
           ),
         ),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.only(right: 24.0,left: 24,bottom: 24),
-            child: Column(
-              textDirection: TextDirection.rtl,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: Color(0xFFF7F8F9),
-                          prefixIcon: Icon(Icons.search),
-                          suffixIcon: SvgPicture.asset(
-                            'assets/icons/scan.svg',
-                            color: Color(0xFF464E59),
-                          ),
-                          suffixIconConstraints: BoxConstraints(
-                            maxHeight: 24,
-                            maxWidth: 24,
-                          ),
-                          hintText: 'جستجو محصول',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16),
-                        ),
-                        cursorColor: Colors.black,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          textDirection: TextDirection.ltr,
-                          children: [
-                            SvgPicture.asset(
-                              'assets/icons/bins.svg',
-                              width: 24,
-                              height: 24,
-                              color: Color(0xFFF2506E),
-                            ),
-                            SizedBox(width: 4),
-                            Text('جستجوهای اخیر',
-                                style: TextStyle(color: Colors.grey)),
-                          ],
-                        ),
-                        SizedBox(height: 8),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: recentSearches.map((text) {
-                              return Padding(
-                                padding:
-                                const EdgeInsets.symmetric(horizontal: 4.0),
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: Color(0xFFEEEFF1),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(text),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                        SizedBox(height: 24),
-                        GridView.builder(
-                          physics: NeverScrollableScrollPhysics(),
-                          shrinkWrap: true,
-                          itemCount: categories.length,
-                          gridDelegate:
-                          SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 1.2,
-                          ),
-                          itemBuilder: (context, index) {
-                            final category = categories[index];
-                            return GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => CategoryListScreen(
-                                      title: category['title'],
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(8),
-                                  image: DecorationImage(
-                                    image: AssetImage(category['image']),
-                                    fit: BoxFit.cover,
-                                    colorFilter: ColorFilter.mode(
-                                      Colors.black.withOpacity(0.4),
-                                      BlendMode.darken,
-                                    ),
-                                  ),
-                                ),
-                                padding: EdgeInsets.all(12),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      category['title'],
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    SizedBox(height: 4),
-                                    Text(
-                                      '${category['items']} مورد',
-                                      style: TextStyle(
-                                          color: Colors.white70, fontSize: 12),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              ],
-            ),
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProductSearchField(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+                onScanTapped: _onScanTapped,
+              ),
+              const SizedBox(height: 20),
+              Expanded(
+                child: _query.isEmpty
+                    ? _buildClusterGrid()
+                    : _buildSearchResults(),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildClusterGrid() {
+    return FutureBuilder<List<ClusterSummary>>(
+      future: _clustersFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          if (handleSessionExpired(context, snapshot.error!)) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    snapshot.error.toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.grey),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _reloadClusters,
+                  child: const Text('تلاش مجدد'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final clusters = snapshot.data ?? [];
+        if (clusters.isEmpty) {
+          return const Center(
+            child: Text(
+              'خوشه‌ای یافت نشد.',
+              style: TextStyle(color: Colors.grey),
+            ),
+          );
+        }
+
+        return GridView.builder(
+          padding: const EdgeInsets.only(bottom: 24),
+          itemCount: clusters.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.95,
+          ),
+          itemBuilder: (context, index) {
+            final entry = clusters[index];
+            return ClusterTile(
+              title: entry.cluster,
+              subtitle: entry.countLabel(),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CategoryListScreen(
+                      cluster: entry.cluster,
+                      title: entry.cluster,
+                      productCount: entry.productCount,
+                      childClusters: entry.childClusters,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildSearchResults() {
+    if (_isSearchLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_searchError != null) {
+      return Center(
+        child: Text(
+          _searchError!,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.red),
+        ),
+      );
+    }
+
+    if (_searchProducts.isEmpty) {
+      return const Center(
+        child: Text(
+          'نتیجه‌ای یافت نشد',
+          style: TextStyle(color: Colors.grey),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_searchFacets.isNotEmpty) ...[
+          ProductSearchClusterChips(
+            query: _query,
+            facets: _searchFacets,
+            matchTotal: _searchMatchTotal,
+            selectedCluster: _selectedCluster,
+            onSelected: _onClusterSelected,
+          ),
+          const SizedBox(height: 12),
+        ],
+        Expanded(
+          child: ListView.separated(
+            padding: const EdgeInsets.only(bottom: 24),
+            itemCount: _searchProducts.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final item = _searchProducts[index];
+              return ProductSearchResultRow(
+                productName: item.productName,
+                brandName: item.brand ?? '-',
+                clusterLabel: item.clusterLabel,
+                pictureNewUrl: item.pictureNew,
+                pictureOldUrl: item.pictureOld,
+                onTap: () {
+                  if (item.barcode.isEmpty) return;
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ProductPage(barcode: item.barcode),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

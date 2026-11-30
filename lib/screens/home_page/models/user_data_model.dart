@@ -6,6 +6,8 @@ class UserData {
   final String subscriptionType;
   final CalorieData calories;
   final NutrientData nutrients;
+  final int userScore;
+  final int scannedProductsCount;
 
   UserData({
     required this.waterConsumed,
@@ -14,6 +16,8 @@ class UserData {
     required this.subscriptionType,
     required this.calories,
     required this.nutrients,
+    this.userScore = 0,
+    this.scannedProductsCount = 0,
   });
 }
 
@@ -39,8 +43,8 @@ class NutrientData {
 }
 
 class Nutrient {
-  final int consumed;
-  final int total;
+  final double consumed;
+  final double total;
 
   Nutrient({required this.consumed, required this.total});
 }

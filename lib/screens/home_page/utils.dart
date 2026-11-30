@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:main_app/screens/home_page/barcode_scanner_screen.dart';
+import 'package:main_app/screens/product_page/product_barcode_scan_flow.dart';
 import 'package:main_app/screens/search_page/search_page.dart';
 
 // Utility function to convert English digits to Persian digits
@@ -47,12 +47,20 @@ Widget buildInfoBox(BuildContext context, String text, Widget icon) {
   );
 }
 
-// Helper method to build a health factor widget
-Widget buildHealthFactor(BuildContext context,String name, int consumed, int total) {
-  // Calculate percentage
-  final int percentage = (consumed / total * 100).round();
+String formatGrams(num value) {
+  final rounded = (value * 10).round() / 10;
+  if (rounded == rounded.roundToDouble()) {
+    return toPersianNumber(rounded.toInt().toString());
+  }
+  return toPersianNumber(rounded.toStringAsFixed(1));
+}
+
+Widget buildHealthFactor(BuildContext context, String name, num consumed, num total) {
+  final safeTotal = total <= 0 ? 1 : total;
+  final ratio = consumed / safeTotal;
+  final int percentage = (ratio * 100).round();
   final bool isOverLimit = percentage > 100;
-  
+
   return Directionality(
     textDirection: TextDirection.rtl,
     child: Column(
@@ -69,7 +77,7 @@ Widget buildHealthFactor(BuildContext context,String name, int consumed, int tot
         ),
         const SizedBox(height: 3),
         Container(
-          width: MediaQuery.of(context).size.width*0.18846153846153846153846153846154,
+          width: MediaQuery.of(context).size.width * 0.18846153846153846153846153846154,
           height: 8,
           decoration: BoxDecoration(
             color: Colors.transparent,
@@ -79,7 +87,7 @@ Widget buildHealthFactor(BuildContext context,String name, int consumed, int tot
           child: ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: isOverLimit ? 1 : consumed / total,
+              value: isOverLimit ? 1 : ratio.clamp(0, 1).toDouble(),
               backgroundColor: Colors.transparent,
               valueColor: AlwaysStoppedAnimation<Color>(
                 isOverLimit ? Colors.red : Colors.white,
@@ -90,12 +98,12 @@ Widget buildHealthFactor(BuildContext context,String name, int consumed, int tot
         const SizedBox(height: 4),
         Row(
           children: [
-        Text(
-              '${toPersianNumber(consumed.toString())} گرم',
-          style: const TextStyle(
-            fontSize: 12,
-            color: Colors.white,
-          ),
+            Text(
+              '${formatGrams(consumed)} گرم',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.white,
+              ),
             ),
             const SizedBox(width: 4),
             Text(
@@ -118,21 +126,25 @@ Widget buildProductOptionsModal(BuildContext context) {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        IconButton(
+          onPressed: () => Navigator.pop(context),
+          tooltip: 'بستن',
+          icon: const Icon(
+            Icons.close,
+            color: Colors.white,
+            size: 28,
+          ),
+        ),
+        const SizedBox(height: 12),
         buildModalButton(
           context,
           'اسکن محصول',
           Icons.qr_code_scanner,
           () async {
-            final scannedCode = await Navigator.push(
+            await scanProductBarcodeAndOpenDetails(
               context,
-              MaterialPageRoute(
-                builder: (context) => const BarcodeScannerScreen(),
-              ),
+              popOverlayRoute: true,
             );
-
-            if (scannedCode != null) {
-              print('Scanned Code: $scannedCode');
-            }
           },
         ),
         const SizedBox(height: 16),
@@ -141,10 +153,11 @@ Widget buildProductOptionsModal(BuildContext context) {
           'جست و جوی محصول',
           Icons.search,
           () {
-            Navigator.push(
-              context,
+            final navigator = Navigator.of(context);
+            navigator.pop();
+            navigator.push(
               MaterialPageRoute(
-                builder: (context) => SearchPage(),
+                builder: (context) => const SearchPage(),
               ),
             );
           },

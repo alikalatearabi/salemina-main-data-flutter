@@ -1,6 +1,24 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+/// The user's review submission: four dimension scores (1..5) + optional
+/// comment. Produced by [RateAndReviewModalState.getSubmission].
+class ReviewSubmission {
+  final int packaging;
+  final int valueForPrice;
+  final int taste;
+  final int printQuality;
+  final String comment;
+
+  const ReviewSubmission({
+    required this.packaging,
+    required this.valueForPrice,
+    required this.taste,
+    required this.printQuality,
+    required this.comment,
+  });
+}
+
 class RateAndReviewModal extends StatefulWidget {
   final Function(bool allRated) onAllRatedChanged;
 
@@ -36,6 +54,18 @@ class RateAndReviewModalState extends State<RateAndReviewModal> {
   void _notifyParent() {
     final allRated = ratings.every((r) => r > 0);
     widget.onAllRatedChanged(allRated);
+  }
+
+  /// Returns the user's ratings + optional comment. Only valid once every
+  /// question has been rated (i.e. `onAllRatedChanged` reported `true`).
+  ReviewSubmission getSubmission() {
+    return ReviewSubmission(
+      packaging: ratings[0],
+      valueForPrice: ratings[1],
+      taste: ratings[2],
+      printQuality: ratings[3],
+      comment: commentController.text.trim(),
+    );
   }
 
   void highlightUnratedQuestions() {

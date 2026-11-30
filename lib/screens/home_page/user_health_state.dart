@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
 import 'health_helpers.dart';
+import 'services/warning_service.dart';
+import 'utils.dart' show toPersianNumber;
 
-class HealthStatusWidget extends StatelessWidget {
+class HealthStatusWidget extends StatefulWidget {
   final HealthStatusInfo statusInfo;
   final int maxHealthLevel;
   final VoidCallback? onWarningPressed;
@@ -16,8 +18,36 @@ class HealthStatusWidget extends StatelessWidget {
   });
 
   @override
+  State<HealthStatusWidget> createState() => _HealthStatusWidgetState();
+}
+
+class _HealthStatusWidgetState extends State<HealthStatusWidget> {
+  int? _warningCount;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWarningCount();
+  }
+
+  Future<void> _loadWarningCount() async {
+    try {
+      final warnings = await WarningService().getHealthWarnings();
+      if (!mounted) return;
+      setState(() {
+        _warningCount = warnings.length;
+        _loaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loaded = true);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final bool showWarningButton = statusInfo.levelValue < maxHealthLevel;
+    final bool showWarningButton = widget.statusInfo.levelValue < widget.maxHealthLevel;
 
     return Container(
       margin: const EdgeInsets.only(top: 16),
@@ -38,7 +68,7 @@ class HealthStatusWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SvgPicture.asset(
-            statusInfo.iconAsset,
+            widget.statusInfo.iconAsset,
             width: 56,
             height: 56,
           ),
@@ -51,9 +81,9 @@ class HealthStatusWidget extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      statusInfo.title,
+                      widget.statusInfo.title,
                       style: TextStyle(
-                        color: statusInfo.color,
+                        color: widget.statusInfo.color,
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
                       ),
@@ -63,14 +93,14 @@ class HealthStatusWidget extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Row(
-                  children: List.generate(maxHealthLevel, (index) {
+                  children: List.generate(widget.maxHealthLevel, (index) {
                     return Expanded(
                       child: Container(
                         margin: const EdgeInsets.symmetric(horizontal: 2.5),
                         height: 8,
                         decoration: BoxDecoration(
-                          color: index < statusInfo.levelValue
-                              ? statusInfo.color
+                          color: index < widget.statusInfo.levelValue
+                              ? widget.statusInfo.color
                               : const Color(0xFFE0E0E0),
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -87,8 +117,12 @@ class HealthStatusWidget extends StatelessWidget {
   }
 
   Widget _buildWarningButton() {
+    final count = _warningCount;
+    final label = (_loaded && count != null && count > 0)
+        ? '+${toPersianNumber(count.toString())} هشدار'
+        : 'هشدارها';
     return InkWell(
-      onTap: onWarningPressed,
+      onTap: widget.onWarningPressed,
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -96,18 +130,18 @@ class HealthStatusWidget extends StatelessWidget {
           color: const Color(0xFFFDE7EA),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Text(
-              '+۱۰ هشدار',
-              style: TextStyle(
+              label,
+              style: const TextStyle(
                 color: Color(0xFFD93F54),
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),
             ),
-            SizedBox(width: 4),
-            Icon(
+            const SizedBox(width: 4),
+            const Icon(
               Icons.arrow_right_rounded,
               color: Color(0xFFD93F54),
               size: 20,

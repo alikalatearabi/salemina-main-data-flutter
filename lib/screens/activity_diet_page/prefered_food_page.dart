@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:main_app/screens/activity_diet_page/allergies_page.dart';
 import 'package:main_app/models/user_data.dart';
 import 'package:main_app/services/food_preference_service.dart';
+import 'package:main_app/widgets/signup_back_button.dart';
 
 class PreferredFoodPage extends StatefulWidget {
   final int userId;
@@ -64,49 +65,16 @@ class PreferredFoodPageState extends State<PreferredFoodPage> {
             Padding(
               padding: const EdgeInsets.only(
                 top: 120,
-                left: 25,
-                right: 25,
+                left: 30,
+                right: 30,
                 bottom: 16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5E9),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF018A08),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Text(
-                          "۱۲ از ۱۳",
-                          style: TextStyle(
-                            color: Color(0xFF018A08),
-                            fontSize: 18,
-                            fontWeight: FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, color: Colors.black),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    "ترجیحات غذایی",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
+                  const SignupOnboardingHeader(
+                    title: "ترجیحات غذایی",
+                    stepLabel: "۱۰ از ۱۲",
                   ),
                   const SizedBox(height: 12),
                   const Text(
@@ -204,7 +172,7 @@ class PreferredFoodPageState extends State<PreferredFoodPage> {
                             : const Color(0xFF232A34),
                       ),
                     ),
-                    if (preference.description.isNotEmpty) ...[
+                    if (RegExp(r'[\u0600-\u06FF]').hasMatch(preference.description)) ...[
                       const SizedBox(height: 8),
                       Text(
                         preference.description,

@@ -2,20 +2,21 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../product_page/custom_indicator_bottom_sheet.dart';
 import 'custom_circular_chart.dart';
+import 'dashboard_format.dart';
 
 class DailyConsumptionCard extends StatelessWidget {
   final String title;
   final double consumed;
-  final double total;
-  final double recommendedConsumption;
+  final double recommendedLimit;
+  final String unitLabel;
   final bool isComparisonEnabled;
 
   const DailyConsumptionCard({
     super.key,
     required this.title,
     required this.consumed,
-    required this.total,
-    required this.recommendedConsumption,
+    required this.recommendedLimit,
+    required this.unitLabel,
     required this.isComparisonEnabled,
   });
 
@@ -96,8 +97,8 @@ class DailyConsumptionCard extends StatelessWidget {
           height: 200,
           child: CustomCircularChart(
             consumed: consumed,
-            total: total,
-            recommended: recommendedConsumption,
+            total: recommendedLimit <= 0 ? 1 : recommendedLimit,
+            recommended: recommendedLimit,
             isComparisonEnabled: isComparisonEnabled,
           ),
         ),
@@ -105,11 +106,11 @@ class DailyConsumptionCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '${consumed.toInt()}',
+              formatDashboardAmount(consumed, fractionDigits: 0),
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             Text(
-              'از ${total.toInt()} کیلوکالری',
+              'از ${formatDashboardAmount(recommendedLimit, fractionDigits: 0)} $unitLabel',
               style: const TextStyle(fontSize: 14, color: Colors.grey),
             ),
           ],
