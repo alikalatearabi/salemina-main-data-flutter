@@ -122,9 +122,12 @@ Widget buildNutrientRow({
   required String displayName,
   required Map<String, dynamic>? p1Data,
   required Map<String, dynamic>? p2Data,
-  required Color p1DotColor,
-  required Color p2DotColor,
 }) {
+  Color dot(Map<String, dynamic>? data) => data == null
+      ? Colors.transparent
+      : (data['colors'] as Map<String, Color>?)?[nutrientKeyBase] ??
+          Colors.grey.shade400;
+
   final p1Value = p1Data?[nutrientKeyBase]?.toString();
   final p2Value = p2Data?[nutrientKeyBase]?.toString();
 
@@ -138,7 +141,7 @@ Widget buildNutrientRow({
               child: buildNutrientDisplayColumn(
                 displayName,
                 p1Value,
-                p1DotColor,
+                dot(p1Data),
               ),
             ),
             VerticalDivider(
@@ -150,7 +153,7 @@ Widget buildNutrientRow({
               child: buildNutrientDisplayColumn(
                 displayName,
                 p2Value,
-                p2Data != null ? p2DotColor : Colors.transparent,
+                dot(p2Data),
               ),
             ),
           ],

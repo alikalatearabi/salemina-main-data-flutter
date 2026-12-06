@@ -207,6 +207,8 @@ class ProductDetailData {
   final double fat;
   final double salt;
   final double transFattyAcids;
+  /// Serving size (g/ml) the raw nutrient values refer to.
+  final double? per;
   final IfdaTrafficLightsDto? ifdaTrafficLights;
   final ProductHeaderNumbersDto? productHeaderNumbers;
   final NutrientClaimsDto? nutrientClaims;
@@ -227,6 +229,7 @@ class ProductDetailData {
     required this.fat,
     required this.salt,
     required this.transFattyAcids,
+    this.per,
     this.ifdaTrafficLights,
     this.productHeaderNumbers,
     this.nutrientClaims,
@@ -290,6 +293,7 @@ class ProductDetailData {
       fat: toDouble(json['fat']),
       salt: toDouble(json['salt']),
       transFattyAcids: toDouble(json['transfattyAcids']),
+      per: toDouble(json['per']) > 0 ? toDouble(json['per']) : null,
       ifdaTrafficLights: ifda,
       productHeaderNumbers: headerNumbers,
       nutrientClaims: claims,

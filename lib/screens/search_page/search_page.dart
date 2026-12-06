@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -288,7 +289,7 @@ class _SearchPageState extends State<SearchPage> {
     if (_error != null) {
       return Center(
         child: Text(
-          _error!,
+          friendlyError(_error!),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.red),
         ),

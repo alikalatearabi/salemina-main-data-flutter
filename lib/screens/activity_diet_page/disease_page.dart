@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/activity_diet_page/diet_page.dart';
 import 'package:main_app/models/user_data.dart';
@@ -83,13 +84,13 @@ class DiseasePageState extends State<DiseasePage> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          errorMessage = 'خطا: ${e.toString()}';
+          errorMessage = friendlyError(e);
           isSubmitting = false;
         });
         
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('خطا: ${e.toString()}'),
+            content: Text(friendlyError(e)),
             backgroundColor: Colors.red,
           ),
         );
@@ -113,7 +114,7 @@ class DiseasePageState extends State<DiseasePage> {
     } catch (e) {
       setState(() {
         isLoading = false;
-        errorMessage = 'خطا در دریافت اطلاعات: $e';
+        errorMessage = friendlyError(e);
         // Fallback to hardcoded diseases in case of error
         diseases = [
           Disease(1, "تیروئید", [
@@ -199,7 +200,7 @@ class DiseasePageState extends State<DiseasePage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              errorMessage!,
+              friendlyError(errorMessage!),
               style: const TextStyle(color: Colors.red),
               textAlign: TextAlign.center,
             ),

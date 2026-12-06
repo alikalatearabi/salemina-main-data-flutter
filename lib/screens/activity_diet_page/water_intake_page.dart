@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/home_page/view/home_page.dart';
 import 'package:main_app/models/user_data.dart';
@@ -140,17 +141,18 @@ class WaterIntakePageState extends State<WaterIntakePage> {
             );
             
             if (mounted) {
-              Navigator.of(context).push(
+              Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(
                   builder: (context) => const HomePage(),
                 ),
+                (route) => false,
               );
             }
           } catch (e) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('خطا: ${e.toString()}'),
+                  content: Text(friendlyError(e)),
                   backgroundColor: Colors.red,
                 ),
               );

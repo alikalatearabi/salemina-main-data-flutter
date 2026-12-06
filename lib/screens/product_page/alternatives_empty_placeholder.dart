@@ -2,17 +2,22 @@ import 'package:flutter/material.dart';
 
 class AlternativesEmptyPlaceholder extends StatelessWidget {
   final bool personalized;
+  /// Free quota used up, as opposed to no better product existing.
+  final bool locked;
   final String? rankingProfileLabel;
 
   const AlternativesEmptyPlaceholder({
     super.key,
     this.personalized = false,
+    this.locked = false,
     this.rankingProfileLabel,
   });
 
   @override
   Widget build(BuildContext context) {
-    final title = personalized
+    final title = locked
+        ? 'سهمیه‌ی رایگان امروز تمام شد'
+        : personalized
         ? 'جایگزین بهتری پیدا نشد'
         : 'محصول جایگزینی یافت نشد';
 
@@ -37,7 +42,11 @@ class AlternativesEmptyPlaceholder extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              personalized ? Icons.verified_outlined : Icons.search_off_outlined,
+              locked
+                  ? Icons.lock_outline
+                  : personalized
+                      ? Icons.verified_outlined
+                      : Icons.search_off_outlined,
               size: 28,
               color: const Color(0xFF53A86E),
             ),
@@ -70,6 +79,7 @@ class AlternativesEmptyPlaceholder extends StatelessWidget {
   }
 
   String _subtitle() {
+    if (locked) return 'برای دیدن جایگزین‌های سالم‌تر، اشتراک تهیه کنید.';
     if (personalized) {
       final profile = rankingProfileLabel?.trim();
       if (profile != null && profile.isNotEmpty) {

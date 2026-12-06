@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:main_app/screens/search_page/cluster_ranking_service.dart';
@@ -76,6 +77,12 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
     } catch (e) {
       if (!mounted) return;
       if (handleSessionExpired(context, e)) return;
+      // Personal ranking (index 6) has a free daily quota: show the general one.
+      if (currentIndex == 6 && '$e'.contains('(402)')) {
+        currentIndex = 0;
+        sortState = _labelForSortIndex(0);
+        return _loadProducts();
+      }
       setState(() {
         _error = e.toString();
         _loading = false;
@@ -281,7 +288,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                _error!,
+                friendlyError(_error!),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.grey),
               ),
@@ -307,7 +314,32 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
     return ListView.builder(
       itemCount: products.length,
       itemBuilder: (context, index) {
-        return OneAttributeListItem(product: products[index]);
+        return Row(
+          textDirection: TextDirection.rtl,
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              margin: const EdgeInsets.only(right: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: index < 3
+                    ? const Color(0xFF018A08)
+                    : const Color(0xFFEBF6EB),
+              ),
+              child: Text(
+                toPersianNumber('${index + 1}'),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: index < 3 ? Colors.white : const Color(0xFF013C04),
+                ),
+              ),
+            ),
+            Expanded(child: OneAttributeListItem(product: products[index])),
+          ],
+        );
       },
     );
   }

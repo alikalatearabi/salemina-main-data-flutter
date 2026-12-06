@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:main_app/screens/home_page/view/home_page.dart';
 import 'package:main_app/screens/personal_info/name_info.dart';
 import 'package:main_app/widgets/signup_back_button.dart';
 
@@ -63,7 +64,7 @@ class PersonalInfoConfirmationPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildHeaderRow(),
+              _buildHeaderRow(context),
               const SizedBox(height: 30),
               _buildDescriptionText(),
               const SizedBox(height: 30),
@@ -75,7 +76,7 @@ class PersonalInfoConfirmationPage extends StatelessWidget {
     );
   }
 
-  Widget _buildHeaderRow() {
+  Widget _buildHeaderRow(BuildContext context) {
     return Container(
       padding: const EdgeInsets.only(top: 30),
       child: SignupOnboardingHeader(
@@ -83,7 +84,10 @@ class PersonalInfoConfirmationPage extends StatelessWidget {
         afterBack: SizedBox(
           width: 80,
           child: ElevatedButton(
-            onPressed: () {},
+            onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const HomePage()),
+              (route) => false,
+            ),
             style: _buttonStyle(Colors.grey[200]!),
             child: const Text(
               "رد کردن",

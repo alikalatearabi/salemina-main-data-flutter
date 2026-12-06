@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/activity_diet_page/water_intake_page.dart';
 import 'package:main_app/models/user_data.dart';
@@ -179,7 +180,7 @@ class AllergiesPageState extends State<AllergiesPage> {
             );
           } catch (e) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('خطا: $e'), backgroundColor: Colors.red),
+              SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red),
             );
           }
         },

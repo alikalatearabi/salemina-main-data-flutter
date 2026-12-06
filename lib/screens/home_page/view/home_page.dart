@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/home_page/custom_bottom_navigation_bar.dart';
 import 'package:main_app/screens/home_page/home_content.dart';
@@ -83,6 +84,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onItemTapped(int index) {
+    // The tour only describes the home tab.
+    if (_guideVisible && index != 0) _finishGuide();
     final shouldRefreshHome = index == 0 && _selectedIndex != 0;
     setState(() {
       _selectedIndex = index;
@@ -143,7 +146,7 @@ class _HomePageState extends State<HomePage> {
                 child: Text(
                   isUnauthorized
                       ? 'نشست شما منقضی شده است.'
-                      : err,
+                      : friendlyError(err),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.grey),
                 ),

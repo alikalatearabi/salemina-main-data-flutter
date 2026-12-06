@@ -30,8 +30,9 @@ class _HomeGuideOverlayState extends State<HomeGuideOverlay> {
     _computeTarget();
   }
 
-  void _computeTarget({int retry = 0}) {
+  void _computeTarget({int retry = 0, bool scrolled = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final step = widget.guide.steps[_step];
       final ctx = step.key.currentContext;
       if (ctx == null || !ctx.mounted) {
@@ -55,6 +56,13 @@ class _HomeGuideOverlayState extends State<HomeGuideOverlay> {
           return;
         }
         setState(() => _targetRect = null);
+        return;
+      }
+      if (!scrolled) {
+        // Bring targets below the fold on screen, then measure next frame.
+        Scrollable.ensureVisible(ctx, alignment: 0.4);
+        setState(() {});
+        _computeTarget(retry: retry, scrolled: true);
         return;
       }
       final pos = box.localToGlobal(Offset.zero);
@@ -81,7 +89,6 @@ class _HomeGuideOverlayState extends State<HomeGuideOverlay> {
   @override
   Widget build(BuildContext context) {
     final step = widget.guide.steps[_step];
-    final size = MediaQuery.of(context).size;
     final padding = 8.0;
     final hole = _targetRect?.inflate(padding);
 
@@ -89,7 +96,10 @@ class _HomeGuideOverlayState extends State<HomeGuideOverlay> {
       color: Colors.transparent,
       child: GestureDetector(
         onTap: _next,
-        child: Stack(
+        // The overlay is shorter than the screen (bottom bar), so measure it.
+        child: LayoutBuilder(builder: (context, constraints) {
+          final size = constraints.biggest;
+          return Stack(
           children: [
             // Dimmed background with a transparent hole.
             CustomPaint(
@@ -131,7 +141,8 @@ class _HomeGuideOverlayState extends State<HomeGuideOverlay> {
               ),
             ),
           ],
-        ),
+        );
+        }),
       ),
     );
   }
@@ -146,7 +157,7 @@ class _HomeGuideOverlayState extends State<HomeGuideOverlay> {
     final cardWidth = screenSize.width - 32.0;
     final left = (screenSize.width - cardWidth) / 2;
     final top = isBelow ? hole.bottom + 12 : null;
-    final bottom = isBelow ? null : screenSize.height - hole.top - 12;
+    final bottom = isBelow ? null : screenSize.height - hole.top + 12;
 
     return Positioned(
       top: top,
@@ -193,32 +204,19 @@ class _HomeGuideOverlayState extends State<HomeGuideOverlay> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              textDirection: TextDirection.rtl,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                ElevatedButton(
-                  onPressed: _next,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF018A08),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text(
-                    _step < widget.guide.steps.length - 1 ? 'بعدی' : 'متوجه شدم',
-                  ),
+            ElevatedButton(
+              onPressed: _next,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF018A08),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                TextButton(
-                  onPressed: _skip,
-                  child: const Text(
-                    'بعدا',
-                    style: TextStyle(color: Color(0xFF9AA3AE)),
-                  ),
-                ),
-              ],
+              ),
+              child: Text(
+                _step < widget.guide.steps.length - 1 ? 'بعدی' : 'متوجه شدم',
+              ),
             ),
           ],
         ),
@@ -233,19 +231,16 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0xCC000000);
-    if (hole == null) {
-      canvas.drawRect(Offset.zero & size, paint);
-      return;
+    final bounds = Offset.zero & size;
+    // Clearing inside the same layer is what makes the hole see-through.
+    canvas.saveLayer(bounds, Paint());
+    canvas.drawRect(bounds, Paint()..color = const Color(0xCC000000));
+    if (hole != null) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(hole!, const Radius.circular(16)),
+        Paint()..blendMode = BlendMode.clear,
+      );
     }
-    final r = RRect.fromRectAndRadius(hole!, const Radius.circular(16));
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, Radius.zero),
-      paint,
-    );
-    // Clear the hole.
-    canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawRRect(r, Paint()..blendMode = BlendMode.clear);
     canvas.restore();
   }
 

@@ -1,9 +1,11 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:main_app/screens/authentication_page/phone_number_page.dart';
 import 'package:main_app/screens/home_page/home_guide.dart';
+import 'package:main_app/screens/personal_info/name_info.dart';
 import 'package:main_app/screens/profile_page/edit_personal_info.dart';
 import 'package:main_app/screens/profile_page/profile_header_widget.dart';
 import 'package:main_app/services/auth_session.dart';
@@ -35,6 +37,44 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _loadProfile();
+  }
+
+  void _showAbout(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => const Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'درباره سالمینا',
+                style: TextStyle(
+                  color: Color(0xFF013C04),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              SizedBox(height: 12),
+              Text(
+                'هنگام خرید، خواندن برچسب‌های ریز تغذیه‌ای و تشخیص بهترین گزینه برای سلامت و شرایط خاص هر فرد کار ساده‌ای نیست.\n\n'
+                'سالمینا یک دستیار هوشمند دیجیتال است که با اطلاعات دقیق و شفاف، شما را در انتخاب محصولات غذایی سالم‌تر راهنمایی می‌کند و مصرف قند، نمک، چربی و کالری‌تان را پیگیری می‌کند.\n\n'
+                'هدف ما ارتقای سلامت شهروندان از طریق انتخاب و مصرف آگاهانه‌ی محصولات غذایی است. سالمینا با همکاری متخصصان دانشگاهی تغذیه، هوش مصنوعی و مهندسی ساخته شده است.',
+                style: TextStyle(fontSize: 15, height: 1.9),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _confirmAndLogout() async {
@@ -96,7 +136,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             minWidth: 40,
                             minHeight: 40,
                           ),
-                          icon: const Icon(Icons.close, color: Color(0xFF232A34)),
+                          icon:
+                              const Icon(Icons.close, color: Color(0xFF232A34)),
                           onPressed: () => Navigator.of(ctx).pop(false),
                         ),
                       ),
@@ -180,6 +221,46 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Future<void> _editAccount(ProfileUser user) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => EditPersonalInfo(
+        userId: user.id,
+        initialName: user.name,
+        initialPhone: user.phone,
+        initialEmail: user.email,
+      ),
+    );
+    if (mounted && saved == true) _loadProfile();
+  }
+
+  Widget _menuRow(IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Row(
+        textDirection: TextDirection.rtl,
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: const Color(0xFFEBF6EB),
+            child: Icon(icon, size: 22, color: const Color(0xFF018A08)),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF013C04),
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _loadProfile() async {
     setState(() {
       _loading = true;
@@ -242,7 +323,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             const SizedBox(height: 8),
             Text(
-              err,
+              friendlyError(err),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey, fontSize: 13),
             ),
@@ -323,25 +404,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           color: Colors.transparent,
                           child: InkWell(
                             customBorder: const CircleBorder(),
-                            onTap: () async {
-                              final saved = await showModalBottomSheet<bool>(
-                                context: context,
-                                isScrollControlled: true,
-                                backgroundColor: Colors.transparent,
-                                builder: (context) => EditPersonalInfo(
-                                  userId: user.id,
-                                  initialName: user.name,
-                                  initialPhone: user.phone,
-                                  initialEmail: user.email,
-                                ),
-                              );
-                              if (!mounted) {
-                                return;
-                              }
-                              if (saved == true) {
-                                _loadProfile();
-                              }
-                            },
+                            onTap: () => _editAccount(user),
                             child: Container(
                               width: 30,
                               height: 30,
@@ -440,41 +503,17 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          textDirection: TextDirection.rtl,
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFFEBF6EB),
-                              ),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: FittedBox(
-                                    child: SvgPicture.asset(
-                                      'assets/icons/user.svg',
-                                      width: 24,
-                                      height: 24,
-                                    ),
-                                  ),
-                                ),
-                              ),
+                        _menuRow(Icons.person_outline, 'اطلاعات کاربری',
+                            () => _editAccount(user)),
+                        const SizedBox(height: 10),
+                        _menuRow(
+                          Icons.monitor_heart_outlined,
+                          'ویرایش اطلاعات سلامت',
+                          () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => NameInfoPage(userId: user.id),
                             ),
-                            const SizedBox(width: 10),
-                            const Text(
-                              'اطلاعات کاربری',
-                              style: TextStyle(
-                                color: Color(0xFF013C04),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
+                          ),
                         ),
                         const SizedBox(height: 10),
                         GestureDetector(
@@ -518,41 +557,45 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(
-                          textDirection: TextDirection.rtl,
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFFEBF6EB),
-                              ),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: FittedBox(
-                                    child: SvgPicture.asset(
-                                      'assets/icons/message-question.svg',
-                                      width: 24,
-                                      height: 24,
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => _showAbout(context),
+                          child: Row(
+                            textDirection: TextDirection.rtl,
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Color(0xFFEBF6EB),
+                                ),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: FittedBox(
+                                      child: SvgPicture.asset(
+                                        'assets/icons/message-question.svg',
+                                        width: 24,
+                                        height: 24,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            const Text(
-                              'درباره سالمینا',
-                              style: TextStyle(
-                                color: Color(0xFF013C04),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
+                              const SizedBox(width: 10),
+                              const Text(
+                                'درباره سالمینا',
+                                style: TextStyle(
+                                  color: Color(0xFF013C04),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                                textAlign: TextAlign.center,
                               ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 10),
                         Material(
@@ -605,71 +648,73 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Container(
-                    width: MediaQuery.of(context).size.width,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 2,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      textDirection: TextDirection.rtl,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ValueListenableBuilder<String?>(
-                          valueListenable: activePlan,
-                          builder: (_, plan, __) => Text(
-                            plan == null ? 'بدون اشتراک' : 'اشتراک $plan فعال',
-                            style: TextStyle(
-                              color: plan == null
-                                  ? const Color(0xFFF2506E)
-                                  : const Color(0xFF018A08),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                            textAlign: TextAlign.center,
+                  // Whole card opens the plans sheet, not just the arrow.
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => showSalminaPurchaseModals(context),
+                    child: Container(
+                      width: MediaQuery.of(context).size.width,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 2,
+                            offset: const Offset(0, 1),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          textDirection: TextDirection.rtl,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            ValueListenableBuilder<String?>(
-                              valueListenable: activePlan,
-                              builder: (_, plan, __) => Text(
-                                plan == null
-                                    ? 'برای استفاده از تمام امکانات اشتراک تهیه کنید.'
-                                    : 'همه‌ی امکانات سالمینا برای شما فعال است.',
-                                textDirection: TextDirection.rtl,
-                                style: const TextStyle(
-                                  color: Color(0xFF013C04),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
+                        ],
+                      ),
+                      child: Column(
+                        textDirection: TextDirection.rtl,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ValueListenableBuilder<String?>(
+                            valueListenable: activePlan,
+                            builder: (_, plan, __) => Text(
+                              plan == null
+                                  ? 'بدون اشتراک'
+                                  : 'اشتراک $plan فعال',
+                              style: TextStyle(
+                                color: plan == null
+                                    ? const Color(0xFFF2506E)
+                                    : const Color(0xFF018A08),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            textDirection: TextDirection.rtl,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              ValueListenableBuilder<String?>(
+                                valueListenable: activePlan,
+                                builder: (_, plan, __) => Text(
+                                  plan == null
+                                      ? 'برای استفاده از همه‌ی امکانات، اشتراک تهیه کنید'
+                                      : 'همه‌ی امکانات سالمینا برای شما فعال است.',
+                                  textDirection: TextDirection.rtl,
+                                  style: const TextStyle(
+                                    color: Color(0xFF013C04),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                  textAlign: TextAlign.center,
                                 ),
-                                textAlign: TextAlign.center,
                               ),
-                            ),
-                            InkWell(
-                              onTap: () {
-                                showSalminaPurchaseModals(context);
-                              },
-                              child: SvgPicture.asset(
-                                'assets/icons/close.svg',
-                                width: 24,
-                                height: 24,
+                              const Icon(
+                                Icons.chevron_left,
+                                color: Color(0xFF013C04),
+                                size: 28,
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),

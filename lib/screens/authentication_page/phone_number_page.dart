@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -82,7 +83,7 @@ class PhoneNumberPageState extends State<PhoneNumberPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('خطا: ${e.toString()}'),
+          content: Text(friendlyError(e)),
           backgroundColor: Colors.red,
         ),
       );

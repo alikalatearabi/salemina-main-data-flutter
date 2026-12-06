@@ -97,17 +97,11 @@ class OneAttributeListItem extends StatelessWidget {
           if (loadingProgress == null) return child;
           return _buildPlaceholder();
         },
-        errorBuilder: (_, __, ___) => Image.asset(
-          product.imagePath,
-          fit: BoxFit.cover,
-        ),
+        errorBuilder: (_, __, ___) => _buildPlaceholder(),
       );
     }
 
-    return Image.asset(
-      product.imagePath,
-      fit: BoxFit.cover,
-    );
+    return _buildPlaceholder();
   }
 
   Widget _buildPlaceholder() {
@@ -115,9 +109,9 @@ class OneAttributeListItem extends StatelessWidget {
       color: const Color(0xFFEAF7EE),
       alignment: Alignment.center,
       child: const Icon(
-        Icons.image_not_supported_outlined,
-        color: Color(0xFF018A08),
-        size: 24,
+        Icons.local_grocery_store_rounded,
+        color: Color(0xFF53A86E),
+        size: 28,
       ),
     );
   }

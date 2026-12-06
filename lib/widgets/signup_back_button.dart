@@ -7,15 +7,13 @@ class SignupBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Signup steps reached right after login have nothing to go back to.
+    if (!Navigator.of(context).canPop()) return const SizedBox.shrink();
     return IconButton(
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
       tooltip: 'بازگشت',
-      onPressed: () {
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-      },
+      onPressed: () => Navigator.of(context).pop(),
       icon: const Icon(
         Icons.chevron_left,
         color: Colors.black,

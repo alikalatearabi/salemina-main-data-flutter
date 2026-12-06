@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/product_page/custom_indicator_bottom_sheet.dart';
 
+import 'package:main_app/screens/home_page/utils.dart';
+
 import 'food_item_data.dart';
 import 'indicator_help_data.dart';
 
@@ -59,7 +61,7 @@ class PositiveAttributesCard extends StatelessWidget {
                     ),
                     SizedBox(width: 5,),
                     Text(
-                      '(بر‌اساس شاخص غذایی  Nutrient Claim)',
+                      '(بر اساس ادعای تغذیه‌ای)',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.black,
@@ -90,7 +92,7 @@ class PositiveAttributesCard extends StatelessWidget {
                   _buildInfoRow(
                     context: context,
                     label: item.label,
-                    value: '${item.value} ${item.unit}',
+                    value: '${toPersianNumber(item.value.toString())} ${item.unit}',
                     status: item.status,
                     statusTextColor: effectiveStatusTextColor,
                     statusBgColor: effectiveStatusBgColor,

@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -205,7 +206,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        _error!,
+                        friendlyError(_error!),
                         style: TextStyle(color: Colors.red.shade800),
                       ),
                     ),
@@ -319,47 +320,43 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                     delegate: SliverChildListDelegate(
                       [
                         buildTableCard(
-                          title: 'اطلاعات کلی',
+                          title: 'اطلاعات کلی (هر وعده)',
                           rows: buildRowsWithDividers([
+                            () => buildNutrientRow(
+                              nutrientKeyBase: 'serving',
+                              displayName: 'اندازه وعده',
+                              p1Data: p1,
+                              p2Data: p2,
+                            ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'calories',
                               displayName: 'کالری',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'fat',
                               displayName: 'چربی',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.orange,
-                              p2DotColor: Colors.orange,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'saturatedFat',
                               displayName: 'اسید چرب',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.red,
-                              p2DotColor: Colors.red,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'sugar',
                               displayName: 'قند',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'salt',
                               displayName: 'نمک',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                           ]),
                         ),
@@ -371,116 +368,90 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                               displayName: 'قند',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'fnd_totalFat',
                               displayName: 'چربی کل',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.orange,
-                              p2DotColor: Colors.orange,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'fnd_salt',
                               displayName: 'نمک',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.red,
-                              p2DotColor: Colors.red,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'fnd_transFat',
                               displayName: 'اسیدهای چرب ترانس',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                           ]),
                         ),
                         buildTableCard(
                           title: 'ویژگی مثبت',
-                          subTitle: '(براساس شاخص غذایی Nutrient Claim)',
+                          subTitle: '(بر اساس ادعای تغذیه‌ای)',
                           rows: buildRowsWithDividers([
                             () => buildNutrientRow(
                               nutrientKeyBase: 'nutrient_claim_energy',
                               displayName: 'انرژی',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'nutrient_claim_fat',
                               displayName: 'چربی',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'nutrient_claim_sugar',
                               displayName: 'شکر',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'nutrient_claim_salt',
                               displayName: 'نمک',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'nutrient_claim_trans',
                               displayName: 'اسید چرب ترانس',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                           ]),
                         ),
                         buildTableCard(
                           title: 'ویژگی منفی',
-                          subTitle: '(براساس شاخص غذایی STOP)',
+                          subTitle: '(بر اساس نشانگر هشدار)',
                           rows: buildRowsWithDividers([
                             () => buildNutrientRow(
                               nutrientKeyBase: 'stop_energy',
                               displayName: 'انرژی',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.red,
-                              p2DotColor: Colors.red,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'stop_sugar',
                               displayName: 'شکر',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.red,
-                              p2DotColor: Colors.red,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'stop_salt',
                               displayName: 'نمک',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.red,
-                              p2DotColor: Colors.red,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'stop_trans_fat',
                               displayName: 'اسید چرب ترانس',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.red,
-                              p2DotColor: Colors.red,
                             ),
                           ]),
                         ),
@@ -492,24 +463,18 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                               displayName: 'کالری کل',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.orange,
-                              p2DotColor: Colors.orange,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'analysis_sugar_calories',
                               displayName: 'کالری حاصل از قند',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.green,
-                              p2DotColor: Colors.green,
                             ),
                             () => buildNutrientRow(
                               nutrientKeyBase: 'analysis_fat_calories',
                               displayName: 'کالری حاصل از چربی',
                               p1Data: p1,
                               p2Data: p2,
-                              p1DotColor: Colors.red,
-                              p2DotColor: Colors.red,
                             ),
                           ]),
                         ),
@@ -728,7 +693,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                child: Text(friendlyError(_error), style: const TextStyle(color: Colors.red)),
               ),
             if (_facets.isNotEmpty)
               Padding(

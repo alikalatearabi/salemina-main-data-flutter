@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:main_app/screens/product_page/alternative_product_screen.dart';
@@ -36,6 +37,9 @@ class ProductPageState extends State<ProductPage> {
   String? _headerPictureOld;
   ProductHeaderNumbersDto? _headerNumbers;
   String _headerPhysicalType = 'solid';
+  double? _servingSize;
+  bool _hasClusterAdvice = false;
+  bool _alternativesLocked = false;
   double _headerAverageRating = 0;
   int _headerReviewCount = 0;
 
@@ -80,8 +84,17 @@ class ProductPageState extends State<ProductPage> {
         alternatives = result.products;
         alternativesProfileLabel = result.rankingProfileLabel;
         alternativesPersonalized = result.personalized;
-      } catch (_) {
+      } catch (e) {
         // Product page still loads if alternatives fail.
+        _alternativesLocked = '$e'.contains('(402)');
+      }
+      var hasClusterAdvice = false;
+      final child = product.childCluster?.trim() ?? '';
+      if (child.isNotEmpty) {
+        try {
+          hasClusterAdvice =
+              await ProductDetailService.fetchClusterAdvice(child) != null;
+        } catch (_) {}
       }
       if (!mounted) return;
 
@@ -107,6 +120,8 @@ class ProductPageState extends State<ProductPage> {
           : _statusForTransFat(product.transFattyAcids);
 
       setState(() {
+        _servingSize = product.per;
+        _hasClusterAdvice = hasClusterAdvice;
         _headerProductName =
             product.productName.isEmpty ? 'محصول' : product.productName;
         _productId = product.id > 0 ? product.id : null;
@@ -703,7 +718,7 @@ class ProductPageState extends State<ProductPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            _error!,
+                            friendlyError(_error!),
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.grey),
                           ),
@@ -758,7 +773,12 @@ class ProductPageState extends State<ProductPage> {
                         0.01017811704834605597964376590331,
                   ),
                   color: Colors.white,
-                  child: FoodInfoCard(foodItems: foodInfoItems),
+                  child: FoodInfoCard(
+                    foodItems: foodInfoItems,
+                    servingLabel: _servingSize == null
+                        ? null
+                        : 'در هر وعده ${toPersianNumber(_servingSize!.toStringAsFixed(_servingSize! % 1 == 0 ? 0 : 1))} ${_headerPhysicalType == 'liquid' ? 'میلی‌لیتر' : 'گرم'}',
+                  ),
                 ),
                 Container(
                   padding: EdgeInsets.symmetric(
@@ -790,8 +810,7 @@ class ProductPageState extends State<ProductPage> {
                   color: Colors.white,
                   child: CalorieAnalysisCard(foodItems: calorieAnalysisItems),
                 ),
-                if (_headerChildCluster != null &&
-                    _headerChildCluster!.trim().isNotEmpty)
+                if (_hasClusterAdvice)
                   Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: MediaQuery.of(context).size.height *
@@ -880,6 +899,7 @@ class ProductPageState extends State<ProductPage> {
                       const SizedBox(height: 16),
                       alternativeProducts.isEmpty
                           ? AlternativesEmptyPlaceholder(
+                              locked: _alternativesLocked,
                               personalized: _alternativesPersonalized,
                               rankingProfileLabel: _alternativesProfileLabel,
                             )

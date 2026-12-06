@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/home_page/services/consumption_history_service.dart';
 import 'package:main_app/screens/product_page/product_page.dart';
@@ -156,7 +157,7 @@ class _ConsumptionHistoryBottomSheetState
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _error!,
+              friendlyError(_error!),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFF657381), fontSize: 13),
             ),

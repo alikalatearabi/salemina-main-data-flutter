@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:main_app/screens/activity_diet_page/allergies_page.dart';
@@ -42,7 +43,7 @@ class PreferredFoodPageState extends State<PreferredFoodPage> {
     } catch (e) {
       setState(() {
         isLoading = false;
-        errorMessage = 'خطا در دریافت اطلاعات: $e';
+        errorMessage = friendlyError(e);
       });
     }
   }
@@ -93,7 +94,7 @@ class PreferredFoodPageState extends State<PreferredFoodPage> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
-                                      errorMessage!,
+                                      friendlyError(errorMessage!),
                                       style: const TextStyle(color: Colors.red),
                                       textAlign: TextAlign.center,
                                     ),
@@ -230,7 +231,7 @@ class PreferredFoodPageState extends State<PreferredFoodPage> {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('خطا: ${e.toString()}'),
+                        content: Text(friendlyError(e)),
                         backgroundColor: Colors.red,
                       ),
                     );

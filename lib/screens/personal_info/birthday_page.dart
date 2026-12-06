@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/models/user_data.dart';
 import 'package:main_app/screens/personal_info/height_page.dart';
@@ -121,7 +122,7 @@ class BirthdayPageState extends State<BirthdayPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('خطا: ${e.toString()}'),
+            content: Text(friendlyError(e)),
             backgroundColor: Colors.red,
           ),
         );
@@ -190,7 +191,7 @@ class BirthdayPageState extends State<BirthdayPage> {
         style: ElevatedButton.styleFrom(
           backgroundColor: _isButtonEnabled
               ? const Color(0xFF018A08)
-              : const Color(0x929EABCC),
+              : const Color(0xFF9AA5B1),
           padding: const EdgeInsets.symmetric(vertical: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),

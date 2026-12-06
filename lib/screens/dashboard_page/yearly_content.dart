@@ -3,6 +3,7 @@ import 'package:syncfusion_flutter_charts/charts.dart';
 
 import 'consumption_details_page.dart';
 import 'dashboard_format.dart';
+import 'dashboard_locked.dart';
 import 'services/dashboard_service.dart';
 import 'threshold_charts.dart';
 
@@ -32,6 +33,9 @@ class _YearlyContentState extends State<YearlyContent> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
+          }
+          if ('${snapshot.error}'.contains('(402)')) {
+            return const Center(child: DashboardLocked());
           }
           if (snapshot.hasError || !snapshot.hasData) {
             return Center(

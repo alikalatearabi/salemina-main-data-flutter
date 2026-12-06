@@ -5,7 +5,6 @@ import 'package:main_app/screens/product_page/rate_and_review_modal.dart';
 import '../../widgets/one_attribute_list.dart';
 import '../../widgets/one_attribute_list_item.dart';
 import '../comparison_page/comparison_page.dart';
-import 'conditional_marquee.dart';
 import 'custom_indicator_bottom_sheet.dart';
 import 'product_detail_service.dart';
 import 'radial_chart_widget.dart';
@@ -165,6 +164,14 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
           Expanded(flex: 2, child: _buildTopRow(context)),
           Expanded(flex: 3, child: _buildMiddleRow(context)),
           Expanded(flex: 3, child: _buildBottomRow()),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 4),
+            child: Text(
+              'دایره‌ها: مقدار در هر ۱۰۰ گرم یا میلی‌لیتر',
+              textDirection: TextDirection.rtl,
+              style: TextStyle(fontSize: 10, color: Color(0xFF657381)),
+            ),
+          ),
         ],
       ),
     );
@@ -194,7 +201,7 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
               children: [
                 Text(
                   productName,
-                  textDirection: TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -305,11 +312,12 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              ConditionalMarquee(
-                text: productName,
-                maxWidth: MediaQuery.of(context).size.width * 0.6,
-                textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black),
-                maxCharacters: 25,
+              Text(
+                productName,
+                textDirection: TextDirection.rtl,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, height: 1.3, color: Colors.black),
               ),
               Text(
                 "$productCluster · $productBrand",
@@ -528,25 +536,25 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
       children: [
         RadialChartWidget(
           label: 'نمک',
-          centerText: _formatHeaderAmount(salt, unit: 'g'),
+          centerText: _formatHeaderAmount(salt, unit: ' گ'),
           fillPercent: _fillPercent(salt, saltMax),
           color: const Color(0xFF4BB4D8),
         ),
         RadialChartWidget(
           label: 'قند',
-          centerText: _formatHeaderAmount(sugar, unit: 'g'),
+          centerText: _formatHeaderAmount(sugar, unit: ' گ'),
           fillPercent: _fillPercent(sugar, sugarMax),
           color: const Color(0xFFF2506E),
         ),
         RadialChartWidget(
           label: 'اسید چرب',
-          centerText: _formatHeaderAmount(transFat, unit: 'g'),
+          centerText: _formatHeaderAmount(transFat, unit: ' گ'),
           fillPercent: _fillPercent(transFat, transMax),
           color: const Color(0xFF8348F9),
         ),
         RadialChartWidget(
           label: 'چربی',
-          centerText: _formatHeaderAmount(totalFat, unit: 'g'),
+          centerText: _formatHeaderAmount(totalFat, unit: ' گ'),
           fillPercent: _fillPercent(totalFat, fatMax),
           color: const Color(0xFFF5AE32),
         ),
@@ -797,7 +805,7 @@ class ProductHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  double get maxExtent => MediaQueryData.fromWindow(WidgetsBinding.instance.window).size.height * 0.335;
+  double get maxExtent => MediaQueryData.fromWindow(WidgetsBinding.instance.window).size.height * 0.36;
 
   @override
   double get minExtent => MediaQueryData.fromWindow(WidgetsBinding.instance.window).size.height * 0.081;

@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -156,7 +157,7 @@ class CodeInputPageState extends State<CodeInputPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('خطا در تایید کد: $e'),
+          content: Text(friendlyError(e)),
           backgroundColor: Colors.red,
         ),
       );

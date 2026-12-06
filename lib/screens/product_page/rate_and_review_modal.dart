@@ -1,3 +1,4 @@
+import 'package:main_app/utility/english_to_persian_number.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -141,7 +142,7 @@ class RateAndReviewModalState extends State<RateAndReviewModal> {
                             padding: EdgeInsets.zero,
                           ),
                           child: Text(
-                            '$val',
+                            toPersianNumber('$val'),
                             style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,

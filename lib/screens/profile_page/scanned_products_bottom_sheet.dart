@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/product_page/product_page.dart';
 import 'package:main_app/utility/english_to_persian_number.dart';
@@ -128,7 +129,7 @@ class _ScannedProductsBottomSheetState extends State<ScannedProductsBottomSheet>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _error!,
+              friendlyError(_error!),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFF657381), fontSize: 13),
             ),
@@ -332,6 +333,8 @@ class _ProductHistoryTile extends StatelessWidget {
 
   String _formatAmount(double? size, String? unit) {
     if (size == null) return '';
+    // The server stores tablespoons as grams (x15), keeping the unit name.
+    if (unit == 'tbsp') size = size / 15;
     final value = size % 1 == 0 ? size.toInt().toString() : size.toStringAsFixed(1);
     final localized = toPersianNumber(value);
     switch (unit) {

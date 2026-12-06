@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:main_app/screens/activity_diet_page/disease_page.dart';
@@ -36,7 +37,7 @@ class ActivityLevelPageState extends State<ActivityLevelPage> {
       });
     } catch (e) {
       setState(() {
-        errorMessage = 'خطا در ارتباط با سرور: $e';
+        errorMessage = friendlyError(e);
         isLoading = false;
       });
     }
@@ -114,7 +115,7 @@ class ActivityLevelPageState extends State<ActivityLevelPage> {
         child: Column(
           children: [
             Text(
-              errorMessage!,
+              friendlyError(errorMessage!),
               style: const TextStyle(color: Colors.red),
               textAlign: TextAlign.center,
             ),

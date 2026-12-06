@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../../../utility/english_to_persian_number.dart';
@@ -181,7 +182,7 @@ class _PersianDatePickerModalContentState extends State<PersianDatePickerModalCo
                 } on ArgumentError catch (_) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تاریخ انتخاب شده معتبر نیست.', textDirection: TextDirection.rtl)));
                 } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطا در انتخاب تاریخ: $e', textDirection: TextDirection.rtl)));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e), textDirection: TextDirection.rtl)));
                 }
               },
               style: ElevatedButton.styleFrom(backgroundColor: primaryGreen, padding: const EdgeInsets.symmetric( vertical: 15), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),

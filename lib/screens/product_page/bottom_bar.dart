@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import 'adding_meal.dart';
 import 'ai_chat_sheet.dart';
-import 'coming_soon_popup.dart';
 
 class ProductBottomBar extends StatelessWidget {
   final int? productId;
@@ -82,43 +81,6 @@ class ProductBottomBar extends StatelessWidget {
                   SizedBox(width: 6),
                   Text(
                     'مشاوره',
-                    style: TextStyle(
-                      color: Color(0xFF018A08),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8.0),
-          // Buy — coming soon popup (#19)
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => ComingSoonPopup.show(
-                context,
-                title: 'خرید محصول',
-                message:
-                    'امکان خرید مستقیم محصول به‌زودی در سالمینا فراهم خواهد شد.',
-              ),
-              style: OutlinedButton.styleFrom(
-                backgroundColor: const Color(0xFFF5F6F8),
-                foregroundColor: const Color(0xFF018A08),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.0),
-                ),
-                side: const BorderSide(color: Color(0xFFD6DBE1)),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.shopping_cart_outlined,
-                      size: 18, color: Color(0xFF018A08)),
-                  SizedBox(width: 6),
-                  Text(
-                    'خرید',
                     style: TextStyle(
                       color: Color(0xFF018A08),
                       fontWeight: FontWeight.bold,

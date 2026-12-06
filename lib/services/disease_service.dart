@@ -53,7 +53,11 @@ class DiseaseService {
     
     if (response.statusCode == 200) {
       final List<dynamic> data = json.decode(response.body);
-      return data.map((item) => Disease.fromJson(item)).toList();
+      return data
+          .map((item) => Disease.fromJson(item))
+          // Appetite has its own question; the server also lists it as an illness.
+          .where((d) => d.name != 'وضعیت اشتها')
+          .toList();
     } else {
       throw Exception('Failed to fetch diseases: ${response.body}');
     }

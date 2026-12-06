@@ -92,7 +92,12 @@ Future<http.Response> _sendWithRefresh(
   required Uri uri,
 }) async {
   final first = await send();
-  if (first.statusCode == 402) _showLimitDialog(first);
+  // These load by themselves and draw their own locked state, no dialog.
+  if (first.statusCode == 402 &&
+      !uri.path.contains('/dashboard/') &&
+      !uri.path.endsWith('/alternatives')) {
+    _showLimitDialog(first);
+  }
   if (first.statusCode != 401 || _isRefreshUri(uri)) {
     return first;
   }
@@ -157,23 +162,57 @@ void _showLimitDialog(http.Response res) {
   String message = 'این امکان مخصوص اشتراک Pro است.';
   try {
     final body = jsonDecode(utf8.decode(res.bodyBytes));
-    if (body is Map && body['message'] is String) message = body['message'];
+    if (body is Map && body['message'] is String) {
+      final server = body['message'] as String;
+      // The server text embeds the feature name in «», rebuild it cleanly.
+      final label = RegExp('«(.+?)»').firstMatch(server)?.group(1);
+      if (label != null && body['code'] == 'LIMIT_REACHED') {
+        message = 'سهمیه‌ی رایگان امروزِ «$label» تمام شد.\n'
+            'برای استفاده‌ی نامحدود، اشتراک تهیه کنید.';
+      } else if (label != null && body['code'] == 'PRO_REQUIRED') {
+        message = '«$label» فقط برای کاربران دارای اشتراک فعال است.\n'
+            'برای استفاده، اشتراک تهیه کنید.';
+      } else {
+        message = server;
+      }
+    }
   } catch (_) {}
   _limitDialogOpen = true;
+  const green = Color(0xFF018A08);
   showDialog<void>(
     context: context,
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        content: Text(message),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'محدودیت استفاده',
+          style: TextStyle(
+              color: Color(0xFF013C04),
+              fontWeight: FontWeight.bold,
+              fontSize: 18),
+        ),
+        content: Text(
+          message,
+          textAlign: TextAlign.right,
+          style: const TextStyle(fontSize: 15, height: 1.8),
+        ),
+        actionsAlignment: MainAxisAlignment.start,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بعداً')),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: green),
             onPressed: () {
               Navigator.pop(ctx);
               showSalminaPurchaseModals(context);
             },
             child: const Text('خرید اشتراک'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: green),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('بعداً'),
           ),
         ],
       ),

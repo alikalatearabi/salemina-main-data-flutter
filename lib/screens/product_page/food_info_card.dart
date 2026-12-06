@@ -8,7 +8,9 @@ import 'indicator_help_data.dart';
 class FoodInfoCard extends StatelessWidget {
   final List<FoodItemData> foodItems;
 
-  const FoodInfoCard({super.key, required this.foodItems});
+  final String? servingLabel;
+
+  const FoodInfoCard({super.key, required this.foodItems, this.servingLabel});
 
   void _openHelp(BuildContext context, IndicatorHelp help) {
     showModalBottomSheet(
@@ -56,9 +58,12 @@ class FoodInfoCard extends StatelessWidget {
                     child: const Icon(Icons.info_outline,
                         color: Color(0xFF464E59), size: 18)
                 ),
-                const Text(
-                  'اطلاعات تغذیه ای',
-                  style: TextStyle(
+                Text(
+                  servingLabel == null
+                      ? 'اطلاعات تغذیه‌ای'
+                      : 'اطلاعات تغذیه‌ای ($servingLabel)',
+                  textDirection: TextDirection.rtl,
+                  style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold
                   ),

@@ -150,7 +150,7 @@ Widget buildProductOptionsModal(BuildContext context) {
         const SizedBox(height: 16),
         buildModalButton(
           context,
-          'جست و جوی محصول',
+          'جستجوی محصول',
           Icons.search,
           () {
             final navigator = Navigator.of(context);

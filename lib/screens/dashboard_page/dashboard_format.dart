@@ -73,14 +73,14 @@ List<double> periodPointRecommendedLimits({
   }
 }
 
-String formatDashboardAmount(double value, {int fractionDigits = 2}) {
-  final text = value % 1 == 0
-      ? value.toStringAsFixed(0)
-      : value.toStringAsFixed(fractionDigits);
-  return toPersianNumber(text);
+/// At most one decimal, none for large numbers: 2376.83 -> ۲۳۷۷, 7.11 -> ۷٫۱
+String formatDashboardAmount(double value, {int fractionDigits = 1}) {
+  var text = value.toStringAsFixed(value.abs() >= 100 ? 0 : fractionDigits);
+  if (text.endsWith('.0')) text = text.substring(0, text.length - 2);
+  return toPersianNumber(text).replaceAll('.', '٫');
 }
 
-String formatDashboardPercent(double value, {int fractionDigits = 2}) {
+String formatDashboardPercent(double value, {int fractionDigits = 0}) {
   return '${formatDashboardAmount(value, fractionDigits: fractionDigits)}٪';
 }
 

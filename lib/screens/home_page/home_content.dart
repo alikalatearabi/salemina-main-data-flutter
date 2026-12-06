@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/services/subscription_service.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -68,7 +69,7 @@ class _HomeContentState extends State<HomeContent> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('خطا در ذخیره مصرف آب: $e'),
+          content: Text(friendlyError(e)),
           backgroundColor: Colors.red,
         ),
       );

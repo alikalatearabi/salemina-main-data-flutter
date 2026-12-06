@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import '../product_page/product_detail_service.dart';
 
 String toPersianDigits(String input) {
@@ -68,6 +69,13 @@ String _formatStopValue(bool flagged, String formattedValue) {
   return flagged ? formattedValue : '-';
 }
 
+Color _levelColor(String? level) => switch (level) {
+      'green' => Colors.green,
+      'orange' => Colors.orange,
+      'red' => Colors.red,
+      _ => Colors.grey.shade400,
+    };
+
 /// Maps [ProductDetailData] into the row keys used by [ComparisonScreen].
 Map<String, dynamic> comparisonMapFromProduct(ProductDetailData product) {
   final ifda = product.ifdaTrafficLights;
@@ -77,7 +85,7 @@ Map<String, dynamic> comparisonMapFromProduct(ProductDetailData product) {
   final sugarCalories = product.sugar * 4;
   final fatCalories = product.fat * 9;
 
-  return {
+  final map = <String, dynamic>{
     'barcode': product.barcode,
     'name': product.productName,
     'brand': product.brand ?? '',
@@ -124,5 +132,27 @@ Map<String, dynamic> comparisonMapFromProduct(ProductDetailData product) {
     'analysis_total_calories': _formatCal(product.calorie),
     'analysis_sugar_calories': _formatCal(sugarCalories),
     'analysis_fat_calories': _formatCal(fatCalories),
+    'serving': product.per != null ? '${_formatNum(product.per!)} گ' : '-',
   };
+
+  // Dots follow this product's levels; a row without a level stays grey.
+  final sugar = _levelColor(ifda?.sugar.level);
+  final fat = _levelColor(ifda?.totalFat.level);
+  final salt = _levelColor(ifda?.salt.level);
+  final trans = _levelColor(ifda?.transFat.level);
+  map['colors'] = <String, Color>{
+    'sugar': sugar,
+    'fat': fat,
+    'salt': salt,
+    'saturatedFat': trans,
+    'fnd_sugar': sugar,
+    'fnd_totalFat': fat,
+    'fnd_salt': salt,
+    'fnd_transFat': trans,
+    for (final k in map.keys)
+      if (map[k] != '-' && k.startsWith('nutrient_claim_')) k: Colors.green,
+    for (final k in map.keys)
+      if (map[k] != '-' && k.startsWith('stop_')) k: Colors.red,
+  };
+  return map;
 }

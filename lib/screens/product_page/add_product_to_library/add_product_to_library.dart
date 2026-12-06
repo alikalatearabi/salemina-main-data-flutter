@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -351,7 +352,7 @@ class _ProductScanModalState extends State<ProductScanModal> {
     } catch (e) {
       if(mounted){
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطا در انتخاب عکس: $e', textDirection: TextDirection.rtl)),
+          SnackBar(content: Text(friendlyError(e), textDirection: TextDirection.rtl)),
         );
       }
     }

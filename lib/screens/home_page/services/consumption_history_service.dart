@@ -64,8 +64,16 @@ class ConsumedHistoryItem {
   }
 
   String get amountLabel {
-    final size = servingSize;
-    final u = (unit ?? 'گرم').trim().isEmpty ? 'گرم' : unit!.trim();
+    var size = servingSize;
+    final raw = unit?.trim().toLowerCase() ?? '';
+    final u = switch (raw) {
+      '' || 'g' => 'گرم',
+      'ml' => 'میلی‌لیتر',
+      'tbsp' => 'قاشق غذاخوری',
+      _ => unit!.trim(),
+    };
+    // The server stores tablespoons as grams (x15), keeping the unit name.
+    if (raw == 'tbsp' && size != null) size = size / 15;
     if (size != null && size > 0) {
       final text = size % 1 == 0
           ? size.toInt().toString()

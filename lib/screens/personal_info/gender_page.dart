@@ -160,7 +160,7 @@ class GenderPageState extends State<GenderPage> {
         style: ElevatedButton.styleFrom(
           backgroundColor: _isButtonEnabled
               ? const Color(0xFF018A08)
-              : const Color(0x929EABCC),
+              : const Color(0xFF9AA5B1),
           padding: const EdgeInsets.symmetric(vertical: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),

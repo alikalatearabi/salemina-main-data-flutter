@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 
 import 'package:main_app/screens/product_page/product_barcode_scan_flow.dart';
@@ -253,7 +254,7 @@ class _ClusterRankingPageState extends State<ClusterRankingPage> {
     if (_searchError != null) {
       return Center(
         child: Text(
-          _searchError!,
+          friendlyError(_searchError!),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.red),
         ),

@@ -35,17 +35,11 @@ class _SplashScreenState extends State<SplashScreen> {
     }
 
     // If we still have a refresh token, silently renew before entering the app.
-    if ((access == null || access.isEmpty) &&
-        refresh != null &&
-        refresh.isNotEmpty) {
-      await tryRefreshAccessToken();
-      access = await AuthStorage.getAccessToken();
-    } else if (access != null &&
-        access.isNotEmpty &&
-        refresh != null &&
-        refresh.isNotEmpty) {
-      // Proactively refresh near-expired sessions on cold start.
-      await tryRefreshAccessToken();
+    if (refresh != null && refresh.isNotEmpty) {
+      // Cap only the splash wait; the refresh itself keeps running, so a slow
+      // network doesn't log the user out.
+      await tryRefreshAccessToken()
+          .timeout(const Duration(seconds: 3), onTimeout: () => false);
       access = await AuthStorage.getAccessToken();
     }
 

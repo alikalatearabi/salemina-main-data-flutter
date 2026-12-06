@@ -1,3 +1,4 @@
+import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:main_app/screens/activity_diet_page/prefered_food_page.dart';
@@ -42,7 +43,7 @@ class DietPageState extends State<DietPage> {
     } catch (e) {
       setState(() {
         isLoading = false;
-        errorMessage = 'خطا در دریافت اطلاعات: $e';
+        errorMessage = friendlyError(e);
       });
     }
   }
@@ -101,7 +102,7 @@ class DietPageState extends State<DietPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            errorMessage!,
+                            friendlyError(errorMessage!),
                             style: const TextStyle(color: Colors.red),
                             textAlign: TextAlign.center,
                           ),
