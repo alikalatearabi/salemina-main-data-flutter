@@ -13,7 +13,7 @@ Future<void> main() async {
   try {
     await dotenv.load(fileName: '.env');
   } catch (_) {
-    dotenv.env['BASE_URL'] = 'http://185.149.192.42:3005';
+    dotenv.env['BASE_URL'] = 'https://salemina.com/app';
   }
   runApp(const MyApp());
 }
