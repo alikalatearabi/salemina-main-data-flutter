@@ -74,7 +74,7 @@ class UserData {
     weight = n('weight')?.toDouble() ?? weight;
     idealWeight = n('idealWeight')?.toDouble() ?? idealWeight;
     // same numbering as DiseaseService.getActivityLevelString
-    activityLevelId = const {'LOW': 1, 'MODERATE': 2, 'HIGH': 3, 'VERY_HIGH': 4}[d['activityLevel']] ?? activityLevelId;
+    activityLevelId = const {'SEDENTARY': 1, 'LOW': 2, 'MODERATE': 3, 'HIGH': 4, 'VERY_HIGH': 5}[d['activityLevel']] ?? activityLevelId;
     appetiteLevel = d['appetiteMode'] as String? ?? appetiteLevel;
     waterIntake = n('waterIntake')?.round() ?? waterIntake;
     allergies = [for (final a in (d['allergies'] as List? ?? [])) '${a['id']}'];

@@ -83,18 +83,8 @@ class DiseaseService {
   }
 
   static String getActivityLevelString(int activityLevelId) {
-    switch (activityLevelId) {
-      case 1:
-        return "LOW";
-      case 2:
-        return "MODERATE";
-      case 3:
-        return "HIGH";
-      case 4:
-        return "VERY_HIGH";
-      default:
-        return "MODERATE";
-    }
+    const levels = ['SEDENTARY', 'LOW', 'MODERATE', 'HIGH', 'VERY_HIGH'];
+    return levels[(activityLevelId - 1).clamp(0, 4)];
   }
 
   static String getStandardLevel(String level) {
