@@ -38,6 +38,8 @@ class DietPageState extends State<DietPage> {
       
       setState(() {
         activityOptions = options;
+        final saved = UserData.getInstance(widget.userId).appetiteLevel;
+        if (options.any((o) => o.id == saved)) selectedActivityId = saved;
         isLoading = false;
       });
     } catch (e) {

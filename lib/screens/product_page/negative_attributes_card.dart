@@ -44,20 +44,11 @@ class NegativeAttributesCard extends StatelessWidget {
               ),
             ),
             child: Row(
-              textDirection: TextDirection.ltr,
+              textDirection: TextDirection.rtl,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                InkWell(
-                    onTap: () => _openHelp(
-                          context,
-                          IndicatorHelpData.forSection(
-                              IndicatorSection.negativeAttributes),
-                        ),
-                    child: const Icon(Icons.info_outline,
-                        color: Color(0xFF464E59), size: 18)
-                ),
                 Row(
-                  textDirection: TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                   children: [
                     SvgPicture.asset(
                       'assets/icons/close-circle-2.svg',
@@ -74,6 +65,15 @@ class NegativeAttributesCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                InkWell(
+                    onTap: () => _openHelp(
+                          context,
+                          IndicatorHelpData.forSection(
+                              IndicatorSection.negativeAttributes),
+                        ),
+                    child: const Icon(Icons.info_outline,
+                        color: Color(0xFF464E59), size: 18)
                 ),
               ],
             ),

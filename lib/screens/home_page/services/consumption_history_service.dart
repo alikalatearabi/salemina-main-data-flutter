@@ -22,6 +22,7 @@ class ConsumedHistoryItem {
   final double sugar;
   final double fat;
   final double salt;
+  final double transFat;
 
   const ConsumedHistoryItem({
     required this.id,
@@ -40,6 +41,7 @@ class ConsumedHistoryItem {
     required this.sugar,
     required this.fat,
     required this.salt,
+    this.transFat = 0,
   });
 
   String get imageUrl {
@@ -116,6 +118,7 @@ class ConsumedHistoryItem {
       sugar: toDouble(nutrients['sugar']),
       fat: toDouble(nutrients['fat']),
       salt: toDouble(nutrients['salt']),
+      transFat: toDouble(nutrients['transFat']),
     );
   }
 }

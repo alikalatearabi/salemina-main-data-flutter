@@ -1,3 +1,4 @@
+import 'package:main_app/models/user_data.dart';
 import 'package:main_app/utility/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/activity_diet_page/activity_level_page.dart';
@@ -40,6 +41,11 @@ class IdealWeightPageState extends State<IdealWeightPage> {
     selectedWeight = suggestedKg.floor().clamp(30, 199);
     selectedDecimal =
         ((suggestedKg - selectedWeight) * 10).round().clamp(0, 9);
+    final saved = UserData.getInstance(widget.userId).idealWeight;
+    if (saved != null) {
+      selectedWeight = saved.floor().clamp(30, 199);
+      selectedDecimal = ((saved - selectedWeight) * 10).round().clamp(0, 9);
+    }
   }
 
   // Submit physical attributes to the API

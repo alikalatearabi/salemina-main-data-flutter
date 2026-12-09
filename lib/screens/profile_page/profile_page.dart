@@ -231,6 +231,7 @@ class _ProfilePageState extends State<ProfilePage> {
         initialName: user.name,
         initialPhone: user.phone,
         initialEmail: user.email,
+        initialAvatarUrl: user.avatarUrl,
       ),
     );
     if (mounted && saved == true) _loadProfile();
@@ -392,9 +393,11 @@ class _ProfilePageState extends State<ProfilePage> {
                             color: const Color(0xFF018A08),
                             width: 3,
                           ),
-                          image: const DecorationImage(
+                          image: DecorationImage(
                             fit: BoxFit.cover,
-                            image: AssetImage('assets/profile_avatar.png'),
+                            image: (user.avatarUrl != null
+                                ? NetworkImage(user.avatarUrl!)
+                                : const AssetImage('assets/profile_avatar.png')) as ImageProvider,
                           ),
                         ),
                       ),
@@ -509,11 +512,15 @@ class _ProfilePageState extends State<ProfilePage> {
                         _menuRow(
                           Icons.monitor_heart_outlined,
                           'ویرایش اطلاعات سلامت',
-                          () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => NameInfoPage(userId: user.id),
-                            ),
-                          ),
+                          () async {
+                            await ProfileService.loadIntoUserData(user.id);
+                            if (!context.mounted) return;
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => NameInfoPage(userId: user.id),
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 10),
                         GestureDetector(

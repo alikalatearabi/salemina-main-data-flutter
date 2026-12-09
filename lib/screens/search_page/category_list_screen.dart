@@ -30,9 +30,10 @@ class CategoryListScreen extends StatefulWidget {
 }
 
 class _CategoryListScreenState extends State<CategoryListScreen> {
-  String sortState = 'ملاحظات شخصی';
+  // Personal ranking (index 6) is a daily-limited feature: only on when the user picks it.
+  String sortState = 'سالم‌ترین';
   String indicator = 'کالری';
-  int currentIndex = 6;
+  int currentIndex = 0;
   bool _loading = true;
   String? _error;
   List<OneAttributeList> products = [];
@@ -41,6 +42,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
   @override
   void initState() {
     super.initState();
+    sortState = _labelForSortIndex(0);
     _selectedChildCluster = widget.childCluster;
     _loadProducts();
   }

@@ -1,3 +1,4 @@
+import 'package:main_app/models/user_data.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/personal_info/weight_page.dart';
 import 'package:main_app/utility/english_to_persian_number.dart';
@@ -15,6 +16,13 @@ class HeightPage extends StatefulWidget {
 class HeightPageState extends State<HeightPage> {
   final bool _isButtonEnabled = true;
   int selectedHeight = 170;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = UserData.getInstance(widget.userId).height;
+    if (saved != null) selectedHeight = saved.clamp(50, 250);
+  }
 
   @override
   Widget build(BuildContext context) {

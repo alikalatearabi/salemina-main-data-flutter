@@ -38,6 +38,8 @@ class PreferredFoodPageState extends State<PreferredFoodPage> {
       
       setState(() {
         preferences = fetchedPreferences;
+        final saved = UserData.getInstance(widget.userId).dietType;
+        if (fetchedPreferences.any((f) => f.title == saved)) selectedPreference = saved;
         isLoading = false;
       });
     } catch (e) {

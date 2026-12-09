@@ -1,3 +1,4 @@
+import 'package:main_app/models/user_data.dart';
 import 'package:flutter/material.dart';
 import 'package:main_app/screens/personal_info/ideal_weight_page.dart';
 import 'package:main_app/utility/english_to_persian_number.dart';
@@ -22,6 +23,16 @@ class WeightPageState extends State<WeightPage> {
   bool _isButtonEnabled = true;
   int selectedWeight = 75;
   int selectedDecimal = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = UserData.getInstance(widget.userId).weight;
+    if (saved != null) {
+      selectedWeight = saved.floor().clamp(30, 199);
+      selectedDecimal = ((saved - selectedWeight) * 10).round().clamp(0, 9);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

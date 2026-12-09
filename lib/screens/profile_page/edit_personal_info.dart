@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:main_app/screens/product_page/add_product_to_library/product_image_upload_service.dart';
 import 'package:main_app/services/profile_service.dart';
 
 class EditPersonalInfo extends StatefulWidget {
@@ -13,6 +14,7 @@ class EditPersonalInfo extends StatefulWidget {
   final String? initialName;
   final String? initialPhone;
   final String? initialEmail;
+  final String? initialAvatarUrl;
 
   const EditPersonalInfo({
     Key? key,
@@ -20,6 +22,7 @@ class EditPersonalInfo extends StatefulWidget {
     this.initialName,
     this.initialPhone,
     this.initialEmail,
+    this.initialAvatarUrl,
   }) : super(key: key);
 
   @override
@@ -97,10 +100,14 @@ class _EditPersonalInfoState extends State<EditPersonalInfo> {
     try {
       final nameTrim = nameController.text.trim();
       final emailTrim = emailController.text.trim();
+      final avatarUrl = _imageFile == null
+          ? null
+          : await ProductImageUploadService.uploadProductImage(_imageFile!);
       await ProfileService.updateProfile(
         widget.userId,
         name: nameTrim.isEmpty ? null : nameTrim,
         email: emailTrim.isEmpty ? null : emailTrim,
+        avatarUrl: avatarUrl,
       );
       if (!mounted) {
         return;
@@ -205,8 +212,10 @@ class _EditPersonalInfoState extends State<EditPersonalInfo> {
                             fit: BoxFit.cover,
                             image: _imageFile != null
                                 ? FileImage(_imageFile!)
-                                : const AssetImage('assets/profile_avatar.png')
-                            as ImageProvider,
+                                : (widget.initialAvatarUrl != null
+                                    ? NetworkImage(widget.initialAvatarUrl!)
+                                    : const AssetImage('assets/profile_avatar.png'))
+                                as ImageProvider,
                           ),
                           border: const Border.fromBorderSide(
                             BorderSide(color: Color(0xFF018A08), width: 3),

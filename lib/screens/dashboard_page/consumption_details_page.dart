@@ -5,6 +5,7 @@ import 'package:main_app/screens/dashboard_page/weekly_consumption_card.dart';
 import 'package:main_app/screens/dashboard_page/yearly_consumption_card.dart';
 import 'package:main_app/screens/dashboard_page/monthly_consumption_card.dart';
 import 'package:main_app/screens/dashboard_page/daily_consumption_card.dart';
+import 'package:main_app/screens/home_page/services/consumption_history_service.dart';
 import 'recent_search_screen.dart';
 
 class ConsumptionDetailsPage extends StatefulWidget {
@@ -69,29 +70,94 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
           ? widget.simulatedValues
           : widget.recommendedValues;
 
-  final List<OneAttributeList> recentProducts = [
-    OneAttributeList(
-      imagePath: 'assets/milk.png',
-      name: 'شیر پرچرب پگاه',
-      indicator: 'قند',
-      weight: '12',
-      value: '240 گرم',
-    ),
-    OneAttributeList(
-      imagePath: 'assets/saghe.png',
-      name: 'بیسکویت ساقه طلایی مینو',
-      indicator: 'چربی',
-      weight: '1',
-      value: '12 گرم',
-    ),
-    OneAttributeList(
-      imagePath: 'assets/dark_chocolate.png',
-      name: 'شکلات تلخ 72٪ پارمیدا',
-      indicator: 'کالری',
-      weight: '155',
-      value: '28 گرم',
-    ),
-  ];
+  // What the user ate in the chosen period, with this page's nutrient. Loaded from the server.
+  List<ConsumedHistoryItem> _consumed = [];
+  bool _loadingList = true;
+  bool _listFailed = false;
+
+  static const _periodDays = [1, 7, 30, 365];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConsumed();
+  }
+
+  Future<void> _loadConsumed() async {
+    setState(() {
+      _loadingList = true;
+      _listFailed = false;
+    });
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: _periodDays[selectedPeriodIndex] - 1));
+    try {
+      // The server compares UTC dates, so ask one day wider and cut to local days here.
+      final items = (await ConsumptionHistoryService.fetchConsumed(
+        startDate: from.subtract(const Duration(days: 1)),
+        endDate: now.add(const Duration(days: 1)),
+        limit: 200, // server maximum
+      ))
+          .where((i) => !i.consumedAt.toLocal().isBefore(from))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _consumed = items;
+        _loadingList = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingList = false;
+        _listFailed = true;
+      });
+    }
+  }
+
+  double _amountOf(ConsumedHistoryItem i) {
+    switch (widget.title) {
+      case 'کالری':
+        return i.calories;
+      case 'قند':
+        return i.sugar;
+      case 'چربی':
+        return i.fat;
+      case 'نمک':
+        return i.salt;
+      case 'اسید چرب':
+        return i.transFat;
+      default:
+        return 0;
+    }
+  }
+
+  String _fmt(double v) {
+    final t = v >= 10 ? v.round().toString() : v.toStringAsFixed(1);
+    return t.endsWith('.0') ? t.substring(0, t.length - 2) : t;
+  }
+
+  /// Products of the period ordered by how much of this nutrient they gave.
+  /// Tab by the share of the period's recommended limit: under 15% سالم, under 35% متوسط, else ناسالم.
+  List<OneAttributeList> _rows({required bool onlySelectedTab}) {
+    final limit = dailyRecommended.last * _periodDays[selectedPeriodIndex];
+    final sorted = _consumed.where((i) => _amountOf(i) > 0).toList()
+      ..sort((a, b) => _amountOf(b).compareTo(_amountOf(a)));
+    return [
+      for (final i in sorted)
+        if (!onlySelectedTab ||
+            (limit > 0 ? (_amountOf(i) / limit < 0.15 ? 0 : _amountOf(i) / limit < 0.35 ? 1 : 2) : 0) ==
+                selectedCategoryIndex)
+          OneAttributeList(
+            barcode: i.barcode.isEmpty ? null : i.barcode,
+            imagePath: '',
+            imageUrl: i.imageUrl,
+            name: i.productName,
+            indicator: widget.title,
+            value: '${_fmt(_amountOf(i))} ${widget.unitLabel}',
+            weight: i.amountLabel,
+          ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +190,7 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
                 setState(() {
                   selectedPeriodIndex = index;
                 });
+                _loadConsumed();
               }),
               const SizedBox(height: 16),
               Padding(
@@ -154,7 +221,10 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const RecentSearchScreen(),
+                                builder: (context) => RecentSearchScreen(
+                                  title: 'بیشترین سهم از ${widget.title}',
+                                  items: _rows(onlySelectedTab: true),
+                                ),
                               ),
                             );
                           },
@@ -167,9 +237,9 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
                             ),
                           ),
                         ),
-                        const Text(
-                          "جستجوهای اخیر",
-                          style: TextStyle(
+                        Text(
+                          'بیشترین سهم از ${widget.title}',
+                          style: const TextStyle(
                             color: Colors.black,
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
@@ -178,16 +248,21 @@ class _ConsumptionDetailsPageState extends State<ConsumptionDetailsPage> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    ListView.builder(
-                      physics: const NeverScrollableScrollPhysics(),
-                      shrinkWrap: true,
-                      itemCount: recentProducts.length,
-                      itemBuilder: (context, index) {
-                        return OneAttributeListItem(
-                          product: recentProducts[index],
-                        );
-                      },
-                    ),
+                    if (_loadingList)
+                      const Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())
+                    else if (_listFailed)
+                      TextButton(onPressed: _loadConsumed, child: const Text('خطا در بارگذاری. دوباره تلاش کنید'))
+                    else if (_rows(onlySelectedTab: true).isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('در این بخش و بازه محصولی ثبت نشده است.',
+                            style: TextStyle(color: Color(0xFF657380))),
+                      )
+                    else
+                      ...[
+                        for (final row in _rows(onlySelectedTab: true).take(10))
+                          OneAttributeListItem(product: row),
+                      ],
                   ],
                 ),
               ),

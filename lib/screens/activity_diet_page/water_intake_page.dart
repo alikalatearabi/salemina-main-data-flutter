@@ -18,6 +18,20 @@ class WaterIntakePage extends StatefulWidget {
 class WaterIntakePageState extends State<WaterIntakePage> {
   int selectedGlass = 8;
   bool isSubmitting = false;
+  late final FixedExtentScrollController _wheel;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedGlass = (UserData.getInstance(widget.userId).waterIntake ?? 8).clamp(1, 12);
+    _wheel = FixedExtentScrollController(initialItem: selectedGlass - 1);
+  }
+
+  @override
+  void dispose() {
+    _wheel.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +83,7 @@ class WaterIntakePageState extends State<WaterIntakePage> {
                             selectedGlass = index + 1;
                           });
                         },
-                        controller:
-                            FixedExtentScrollController(initialItem: 8 - 1),
+                        controller: _wheel,
                         childDelegate: ListWheelChildBuilderDelegate(
                           builder: (context, index) {
                             final isSelected = (index + 1) == selectedGlass;

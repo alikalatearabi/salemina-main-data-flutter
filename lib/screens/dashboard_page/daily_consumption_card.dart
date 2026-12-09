@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../product_page/custom_indicator_bottom_sheet.dart';
 import 'custom_circular_chart.dart';
 import 'dashboard_format.dart';
+import 'package:shamsi_date/shamsi_date.dart';
+import '../../utility/english_to_persian_number.dart';
 
 class DailyConsumptionCard extends StatelessWidget {
   final String title;
@@ -79,14 +81,19 @@ class DailyConsumptionCard extends StatelessWidget {
           const SizedBox(height: 8),
           _buildCircularChart(),
           const SizedBox(height: 8),
-          const Text(
-            '۲۵ اردیبهشت ۱۴۰۳',
+          Text(
+            _todayJalali(),
             textDirection: TextDirection.rtl,
             style: TextStyle(fontSize: 12, color: Colors.grey),
           ),
         ],
       ),
     );
+  }
+
+  String _todayJalali() {
+    final j = Jalali.now();
+    return '${toPersianNumber('${j.day}')} ${j.formatter.mN} ${toPersianNumber('${j.year}')}';
   }
 
   Widget _buildCircularChart() {
@@ -97,7 +104,11 @@ class DailyConsumptionCard extends StatelessWidget {
           height: 200,
           child: CustomCircularChart(
             consumed: consumed,
-            total: recommendedLimit <= 0 ? 1 : recommendedLimit,
+            // Comparison: scale to the larger of the two so the grey (your intake) and green
+            // (with Salemina's picks) arcs keep their real proportions.
+            total: isComparisonEnabled
+                ? (consumed > recommendedLimit ? consumed : recommendedLimit).clamp(1, double.infinity).toDouble()
+                : (recommendedLimit <= 0 ? 1 : recommendedLimit),
             recommended: recommendedLimit,
             isComparisonEnabled: isComparisonEnabled,
           ),
@@ -110,7 +121,9 @@ class DailyConsumptionCard extends StatelessWidget {
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             Text(
-              'از ${formatDashboardAmount(recommendedLimit, fractionDigits: 0)} $unitLabel',
+              isComparisonEnabled
+                  ? 'با پیشنهاد سالمینا: ${formatDashboardAmount(recommendedLimit, fractionDigits: 0)} $unitLabel'
+                  : 'از ${formatDashboardAmount(recommendedLimit, fractionDigits: 0)} $unitLabel',
               style: const TextStyle(fontSize: 14, color: Colors.grey),
             ),
           ],

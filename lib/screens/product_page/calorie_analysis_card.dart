@@ -47,14 +47,6 @@ class CalorieAnalysisCard extends StatelessWidget {
               textDirection: TextDirection.rtl,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                InkWell(
-                  onTap: () => _openHelp(
-                      context,
-                      IndicatorHelpData.forSection(
-                          IndicatorSection.calorieAnalysis)),
-                  child: const Icon(Icons.info_outline,
-                      color: Color(0xFF464E59), size: 18),
-                ),
                 Row(
                   textDirection: TextDirection.rtl,
                   children: [
@@ -73,6 +65,14 @@ class CalorieAnalysisCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                InkWell(
+                  onTap: () => _openHelp(
+                      context,
+                      IndicatorHelpData.forSection(
+                          IndicatorSection.calorieAnalysis)),
+                  child: const Icon(Icons.info_outline,
+                      color: Color(0xFF464E59), size: 18),
                 ),
               ],
             ),

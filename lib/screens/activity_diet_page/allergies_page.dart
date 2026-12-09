@@ -22,6 +22,7 @@ class AllergiesPageState extends State<AllergiesPage> {
   @override
   void initState() {
     super.initState();
+    selectedAllergyIds = UserData.getInstance(widget.userId).allergies.map(int.tryParse).whereType<int>().toSet();
     fetchAllergies();
   }
 

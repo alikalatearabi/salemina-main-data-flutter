@@ -33,6 +33,13 @@ class ActivityLevelPageState extends State<ActivityLevelPage> {
       final levels = await ActivityLevelService.getActivityLevels();
       setState(() {
         activityLevels = levels;
+        final saved = UserData.getInstance(widget.userId).activityLevelId;
+        for (final l in levels) {
+          if (l.id == saved) {
+            selectedActivity = l.nameFa;
+            selectedActivityId = l.id;
+          }
+        }
         isLoading = false;
       });
     } catch (e) {

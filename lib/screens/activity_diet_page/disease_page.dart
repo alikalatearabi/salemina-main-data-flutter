@@ -109,6 +109,13 @@ class DiseasePageState extends State<DiseasePage> {
       
       setState(() {
         diseases = fetchedDiseases;
+        for (final saved in UserData.getInstance(widget.userId).serverIllnesses) {
+          for (final d in fetchedDiseases.where((d) => d.id == saved['id'])) {
+            for (final l in d.levels.where((l) => l.name.trim().toUpperCase() == saved['level'].toString().toUpperCase())) {
+              selectedConditions[d.name] = l.id;
+            }
+          }
+        }
         isLoading = false;
       });
     } catch (e) {
